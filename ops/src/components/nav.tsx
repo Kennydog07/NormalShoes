@@ -9,6 +9,7 @@ const items = [
   { href: '/leads', label: 'Leads', icon: '➚', mobile: true },
   { href: '/clients', label: 'Clients', icon: '⌂', mobile: true },
   { href: '/licences', label: 'Licences', icon: '✓', mobile: false },
+  { href: '/films', label: 'Films', icon: '▶', mobile: false },
   { href: '/settings', label: 'Settings', icon: '⚙', mobile: false },
 ];
 
@@ -67,6 +68,7 @@ export function MobileTopBar({ businessName }: { businessName: string }) {
     <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
       <span className="font-bold">{businessName}</span>
       <div className="flex gap-4 text-sm">
+        <Link href="/films" className="text-stone-600">Films</Link>
         <Link href="/licences" className="text-stone-600">Licences</Link>
         <Link href="/settings" className="text-stone-600">Settings</Link>
       </div>

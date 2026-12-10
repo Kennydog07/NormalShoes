@@ -11,7 +11,7 @@ import { completeFollowUp } from './homes/actions';
 
 export const metadata = { title: 'Today' };
 
-type BookingRow = Booking & { homes: Home };
+type BookingRow = Booking & { homes: Home; visits: { id: string }[] | { id: string } | null };
 
 export default async function Dashboard() {
   const { supabase } = await requireUser();
@@ -19,7 +19,7 @@ export default async function Dashboard() {
   const today = todayLondon();
   const weekStart = startOfWeek(today);
   const [{ data: bk }, { data: fu }, { data: leads }, alerts] = await Promise.all([
-    supabase.from('bookings').select('*, homes(*)').gte('booking_date', weekStart).lte('booking_date', addDays(weekStart, 6))
+    supabase.from('bookings').select('*, homes(*), visits(id)').gte('booking_date', weekStart).lte('booking_date', addDays(weekStart, 6))
       .neq('status', 'cancelled').order('booking_date').order('arrival_time'),
     supabase.from('activities').select('*, homes(id, name, phone, leads(id), clients(id))').eq('follow_up_done', false).lte('follow_up_on', today).order('follow_up_on'),
     supabase.from('leads').select('stage').is('converted_at', null),
@@ -27,6 +27,7 @@ export default async function Dashboard() {
   ]);
   const week = (bk ?? []) as BookingRow[];
   const todays = week.filter((b) => b.booking_date === today);
+  const logged = (b: BookingRow) => (Array.isArray(b.visits) ? b.visits.length > 0 : Boolean(b.visits));
   const followUps = (fu ?? []) as (Activity & { homes: Pick<Home, 'id' | 'name' | 'phone'> & { leads: Pick<Lead, 'id'>[] | Pick<Lead, 'id'> | null; clients: Pick<Client, 'id'>[] | Pick<Client, 'id'> | null } })[];
   const first = <T,>(x: T[] | T | null): T | null => (Array.isArray(x) ? x[0] ?? null : x);
   const homeHref = (h: (typeof followUps)[number]['homes']) => {
@@ -65,6 +66,11 @@ export default async function Dashboard() {
                     <div className="mt-3 grid grid-cols-2 gap-2 sm:flex">
                       <a href={mapsUrl(b.homes)} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white md:min-h-9">Directions</a>
                       {b.homes.phone && <a href={`tel:${b.homes.phone.replace(/\s/g, '')}`} className="inline-flex min-h-12 items-center justify-center rounded-lg border border-stone-300 px-4 text-sm font-semibold md:min-h-9">Call home</a>}
+                      {(b.status === 'confirmed' || b.status === 'completed') && (
+                        logged(b)
+                          ? <Link href={`/bookings/${b.id}`} className="col-span-2 inline-flex min-h-12 items-center justify-center rounded-lg border border-emerald-300 bg-emerald-50 px-4 text-sm font-semibold text-emerald-800 md:min-h-9">✓ Visit logged</Link>
+                          : <Link href={`/bookings/${b.id}/visit`} className="col-span-2 inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-brand-600 px-4 text-sm font-semibold text-brand-700 md:min-h-9">Log visit</Link>
+                      )}
                     </div>
                   </li>
                 ))}

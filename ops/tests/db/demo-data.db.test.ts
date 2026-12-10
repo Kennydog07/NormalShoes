@@ -33,6 +33,12 @@ describe.skipIf(!url)('demo data against the real schema', () => {
     expect(await count(`select count(*) n from bookings where is_demo and status = 'confirmed'`)).toBeGreaterThan(0);
     expect(await count(`select count(*) n from bookings where is_demo and status = 'completed'`)).toBeGreaterThan(0);
     expect(await count(`select count(*) n from bookings where is_demo and status = 'provisional'`)).toBeGreaterThan(0);
+    expect(await count(`select count(*) n from studios`)).toBe(14);
+    expect(await count(`select count(*) n from films where is_demo`)).toBe(7);
+    expect(await count(`select count(*) n from visits where is_demo`)).toBeGreaterThanOrEqual(3);
+    expect(await count(`select count(*) n from visit_films`)).toBeGreaterThanOrEqual(3);
+    // The most recent past visit is deliberately left unlogged.
+    expect(await count(`select count(*) n from bookings b where is_demo and status = 'completed' and not exists (select 1 from visits v where v.booking_id = b.id)`)).toBe(1);
   });
 
   it('Downsview Court bookings cannot be confirmed (contract unsigned, no licence copy)', async () => {
@@ -46,5 +52,8 @@ describe.skipIf(!url)('demo data against the real schema', () => {
     expect(await count(`select count(*) n from bookings`)).toBe(0);
     expect(await count(`select count(*) n from kits where is_demo`)).toBe(0);
     expect(await count(`select count(*) n from homes where name = 'Callum''s own real home'`)).toBe(1);
+    expect(await count(`select count(*) n from films where is_demo`)).toBe(0);
+    expect(await count(`select count(*) n from visits`)).toBe(0);
+    expect(await count(`select count(*) n from studios`)).toBe(14); // studios are Callum's, not demo
   });
 });

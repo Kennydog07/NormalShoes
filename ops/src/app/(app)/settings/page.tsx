@@ -72,7 +72,7 @@ export default async function SettingsPage() {
                     <option value="calendar">Calendar (Jan–Mar, Apr–Jun…)</option>
                     <option value="licence_year">Licence year (May–Jul, Aug–Oct…)</option>
                   </select>
-                  <p className="hint">Check with Filmbank which they want. Used from phase 2.</p>
+                  <p className="hint">Sets the quarters on Films → Filmbank return. Check with Filmbank which they want.</p>
                 </div>
                 <div />
                 <F label="Mileage rate (£ per mile)" name="mileage_rate" inputMode="decimal" defaultValue={penceToInput(s.mileage_rate_pence)} hint="HMRC: 45p for the first 10,000 business miles." />

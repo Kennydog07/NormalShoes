@@ -1,4 +1,4 @@
-# Testing Phase 1
+# Testing Phases 1 and 2
 
 About 15 minutes to set up, then about 30 minutes to work through. Use a laptop **and** a phone. Note anything that's wrong, confusing or slow, along with the screen it was on.
 
@@ -73,6 +73,41 @@ Tick each one. "Expect" is what should happen.
 
 ### J. Tidy up
 - [ ] Settings → **Clear demo data**. Expect: all demo homes and bookings are gone, and anything you created yourself on a non-demo home stays.
+
+## Phase 2: visits and films
+
+First, upgrading from Phase 1: in Supabase → **SQL editor**, run `supabase/phase2.sql` once. Then **Load demo data** again (clear it first if it's loaded).
+
+### K. Films and studios
+- [ ] Films → **Studios**: the 14 PVSL studios, all "On the PVSL list". Add "Disney" marked **No**.
+- [ ] Films → **Library**: seven demo films. Calendar Girls shows "Not set" for studio, with an amber note above the list.
+- [ ] Add a film (title, year, Disney). Expect: it shows a red "Not on PVSL list" badge.
+- [ ] Open a film that has been shown. Expect: where and when it was shown, and no Delete button. Open one that hasn't: Delete works.
+
+### L. Logging a visit (phone)
+- [ ] Today: The Laurels' visit (if today is a Wednesday) or any past confirmed visit shows **Log visit**. Today's Alerts include "visit not logged" for the most recent past demo visit.
+- [ ] Open it → **Log visit**. Step 1: tap **✓ All OK** → Next.
+- [ ] Step 2: with the search empty, "Shown here recently" lists films already shown at this home with "shown here dd/mm/yyyy". Type "padd", tap Paddington 2, set Blu-ray.
+- [ ] Type a title that isn't in the library → **+ Add "…" as a new film**, give a year and pick Disney. Expect: a red warning that the studio isn't on the PVSL list.
+- [ ] Step 3: audience and miles are pre-filled from the last visit; times from the booking. Use − and +.
+- [ ] Step 4: note the reminder about resident names. **Save visit log**. Expect: back on the booking, status Completed, with the visit log card.
+- [ ] Laptop: the same page shows all four sections at once, with one Save button.
+- [ ] Try a problem safety check with no note. Expect: "Say what was wrong with the safety check."
+- [ ] A provisional or future booking: the Log visit page explains why it can't be logged.
+- [ ] A logged booking: **Cancel this booking** has gone, and moving its date fails with "This visit has been logged…". **Delete** the visit log puts it back to Confirmed.
+
+### M. No signal at the home
+- [ ] Phone: open Log visit, fill it in, turn on **Airplane mode**, then Save. Expect: "Saved on this phone", and Today shows a blue "1 visit log waiting to send" banner.
+- [ ] Close the app. Turn signal back on and reopen it. Expect: the banner disappears within a few seconds, and the visit shows as logged.
+
+### N. Filmbank return
+- [ ] Films → **Filmbank return**: this quarter's screenings with licence holder, licence number, studio, format and audience. Calendar Girls, Downsview (no licence number) or a Disney film are flagged under "Check".
+- [ ] Any unlogged visits in the quarter are listed above the table, with links.
+- [ ] **Download CSV**: opens in Excel with UK dates and £/accents intact. **Download PDF**: landscape A4.
+- [ ] Settings → Filmbank return quarters → **Licence year**. Expect: the quarter list becomes "Q3 2026/27 (Nov–Jan)" etc.
+
+### O. Client view
+- [ ] Client → **Visits** tab: logged visits with films and audience, and "Films shown here" with counts and last dates.
 
 ## Reporting back
 

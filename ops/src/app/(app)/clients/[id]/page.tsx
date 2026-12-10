@@ -13,12 +13,12 @@ import { addDays, addMonths, fmtDate, fmtTime, todayLondon } from '@/lib/domain/
 import { countsAsPvsl, hasCopy, licenceStatus } from '@/lib/domain/licence';
 import { fmtMoney, penceToInput } from '@/lib/domain/money';
 import { requireUser } from '@/lib/supabase/server';
-import { homeAddress, mapsUrl, type Activity, type Booking, type Client, type Contact, type Contract, type Home, type Licence } from '@/lib/types';
+import { filmLabel, homeAddress, mapsUrl, type Activity, type Booking, type Client, type Contact, type Contract, type Home, type Licence } from '@/lib/types';
 import { updateHome } from '../../homes/actions';
 import { createContract, deleteContract, markContractSent, recordSigned, setContractStatus } from '../../contracts/actions';
 import { updateClientTerms } from '../actions';
 
-const TABS = ['overview', 'bookings', 'contract', 'licence'] as const;
+const TABS = ['overview', 'bookings', 'visits', 'contract', 'licence'] as const;
 type Tab = (typeof TABS)[number];
 
 export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; edit?: string }> }) {
@@ -113,6 +113,8 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         </Card>
       )}
 
+      {tab === 'visits' && <Visits homeId={home.id} />}
+
       {tab === 'contract' && (
         <div className="space-y-5">
           {cs.map((c) => (
@@ -194,6 +196,50 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         </Card>
       )}
     </>
+  );
+}
+
+async function Visits({ homeId }: { homeId: string }) {
+  const supabase = (await requireUser()).supabase;
+  const { data } = await supabase.from('visits')
+    .select('id, booking_id, audience, safety_check_ok, highlights, issues, bookings!inner(home_id, booking_date, type), visit_films(position, format, films(id, title, year))')
+    .eq('bookings.home_id', homeId);
+  type Row = { id: string; booking_id: string; audience: number | null; safety_check_ok: boolean; highlights: string | null; issues: string | null;
+    bookings: { booking_date: string; type: string }; visit_films: { position: number; format: string; films: { id: string; title: string; year: number | null } }[] };
+  const visits = ((data ?? []) as unknown as Row[]).sort((a, b) => b.bookings.booking_date.localeCompare(a.bookings.booking_date));
+  const films = new Map<string, { title: string; year: number | null; n: number; last: string }>();
+  for (const v of visits) for (const vf of v.visit_films) {
+    const f = films.get(vf.films.id) ?? { title: vf.films.title, year: vf.films.year, n: 0, last: '' };
+    films.set(vf.films.id, { ...f, n: f.n + 1, last: v.bookings.booking_date > f.last ? v.bookings.booking_date : f.last });
+  }
+  return (
+    <div className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+      <Card title={`Visits logged (${visits.length})`}>
+        {visits.length === 0 ? <Empty>No visits logged yet.</Empty> : (
+          <ul className="divide-y divide-stone-100">
+            {visits.map((v) => (
+              <li key={v.id} className="py-3 text-sm">
+                <Link href={`/bookings/${v.booking_id}`} className="font-medium hover:underline">{fmtDate(v.bookings.booking_date)}</Link>
+                <span className="text-stone-500"> · {v.bookings.type === 'taster' ? 'Free taster' : 'Paid visit'}{v.audience != null && ` · ${v.audience} watching`}</span>
+                {!v.safety_check_ok && <Badge tone="red">Safety issue</Badge>}
+                <p>{[...v.visit_films].sort((a, b) => a.position - b.position).map((vf) => filmLabel(vf.films)).join(', ') || <span className="text-stone-500">No films recorded</span>}</p>
+                {v.highlights && <p className="text-stone-600">{v.highlights}</p>}
+                {v.issues && <p className="text-amber-800">{v.issues}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+      <Card title="Films shown here">
+        {films.size === 0 ? <Empty>None yet.</Empty> : (
+          <ul className="divide-y divide-stone-100 text-sm">
+            {[...films.entries()].sort((a, b) => b[1].last.localeCompare(a[1].last)).map(([id, f]) => (
+              <li key={id} className="flex justify-between gap-2 py-2"><Link href={`/films/${id}`} className="link">{filmLabel(f)}</Link><span className="text-stone-500">{f.n > 1 ? `${f.n}× · ` : ''}last {fmtDate(f.last)}</span></li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
   );
 }
 

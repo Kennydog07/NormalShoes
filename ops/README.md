@@ -24,6 +24,8 @@ UK formats throughout: £ (stored as integer pence), DD/MM/YYYY, and "today" in 
 | A booking can only be **confirmed** when the home has a **signed contract** covering the date **and** a **PVSL (or flagged equivalent) covering the date with a copy on file** | `src/lib/domain/booking-rules.ts` | trigger `enforce_booking_rule` → `booking_blockers()` |
 | Free tasters: the contract requirement can be switched off in Settings (the PVSL is always required) | same | `settings.taster_requires_contract` |
 | No double-booking: Callum can only be at one visit at a time, so no overlapping live bookings on any kit | form error | exclusion constraint `no_double_booking` |
+| A visit can only be **logged** against a **confirmed** booking (so the screening was covered), on or after the day. Logging it completes the booking, and a logged booking can't be cancelled, moved or un-confirmed | `bookings/[id]/visit` page | triggers `enforce_visit_rule`, `protect_logged_booking` |
+| A film that has been shown can't be deleted (the Filmbank return needs it) | button hidden | foreign key `visit_films.film_id` (restrict) |
 | Only Callum can read or write anything | | RLS on every table: `owner_id = auth.uid()`; storage limited to his own folder |
 | Nothing public | every route needs sign-in (`src/proxy.ts`); `noindex` headers and `robots.txt` | private bucket; files only via 60-second signed URLs |
 
@@ -33,7 +35,7 @@ Bookings and licences belong to the **home**, not the client record. A free tast
 
 1. Create a project at supabase.com and choose the **London (eu-west-2)** region.
 2. Apply the migrations in `supabase/migrations/`, in filename order. Use either:
-   - the **SQL editor**: paste each file and run it; or
+   - the **SQL editor**: paste `supabase/setup.sql` (all migrations in one file) and run it. **Upgrading a Phase 1 project?** Run `supabase/phase2.sql` instead, once; or
    - the CLI (installed as a dev dependency):
      ```bash
      npx supabase login
@@ -86,7 +88,7 @@ Open http://localhost:3000, sign in, then go to **Settings → Load demo data** 
 
 ## Tests
 
-For a hands-on walkthrough of every Phase 1 feature on phone and laptop, see [TESTING.md](TESTING.md).
+For a hands-on walkthrough of every Phase 1 and 2 feature on phone and laptop, see [TESTING.md](TESTING.md).
 
 
 ```bash
@@ -101,6 +103,7 @@ Unit tests cover:
 - UK date and money formats
 - the contract clause swap
 - rendering the contract PDF
+- Filmbank quarters (calendar and licence-year, including the Nov–Jan wrap), return rows and their warnings, CSV escaping
 
 ```bash
 npm run test:db
@@ -110,7 +113,8 @@ Spins up a throwaway local Postgres (needs Postgres 15+ binaries; set `PG_BIN` i
 - the double-booking constraint
 - lead conversion
 - RLS (another user and anonymous visitors see nothing)
-- that the demo data loads and clears without breaking any constraint
+- the visit log: only confirmed, past bookings; safety note required; resending a queued visit updates it rather than duplicating it; new films are matched by title and year; logged bookings are pinned; shown films can't be deleted; RLS on visits, films and studios
+- that the demo data (including films and logged visits) loads and clears without breaking any constraint
 
 ```bash
 npm run lint
@@ -119,7 +123,9 @@ Type-checks the project.
 
 ## Poor signal
 
-Every form autosaves to the phone (localStorage) as you type. Drafts survive closing the tab and are only cleared once the server confirms the save. If there's no signal, the form says so and keeps everything. Uploaded files are the exception: they have to be re-picked. Phase 2 adds a send-later queue for the visit log.
+Every form autosaves to the phone (localStorage) as you type. Drafts survive closing the tab and are only cleared once the server confirms the save. If there's no signal, the form says so and keeps everything. Uploaded files are the exception: they have to be re-picked.
+
+The **visit log** goes further, because it's filled in at the home where signal is often worst. If it can't reach the server, the log is put in a **send-later queue** on the phone (`src/lib/outbox.ts`). It sends by itself as soon as there's signal: when the app is opened, when the phone comes back online, and every 30 seconds. A banner shows what's waiting. Each queued log is keyed by its booking and the server upserts on the booking, so a resend can never create a second visit. The queue posts to a fixed URL (`/api/visits`), not a server action, so a log queued before a redeploy still sends after it. If the server refuses a queued log (for example, the booking was un-confirmed in the meantime), it stays on the phone with the reason and a link to fix it.
 
 ## Backups (fuller tooling in phase 5)
 

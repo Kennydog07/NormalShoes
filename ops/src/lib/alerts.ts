@@ -17,11 +17,14 @@ export interface AppAlert {
 /** Compliance alerts: licences, contracts and bookings that can't be confirmed. */
 export async function getAlerts(supabase: SupabaseClient, settings: Settings): Promise<AppAlert[]> {
   const today = todayLondon();
-  const [homes, compliance, { data: upcoming }] = await Promise.all([
+  const [homes, compliance, { data: upcoming }, { data: recentPast }] = await Promise.all([
     homeDirectory(supabase),
     complianceByHome(supabase),
     supabase.from('bookings').select('id, home_id, booking_date, type').eq('status', 'provisional')
       .gte('booking_date', today).lte('booking_date', addDays(today, 21)),
+    // Visits from the last 90 days that went ahead (confirmed/completed) but haven't been logged.
+    supabase.from('bookings').select('id, home_id, booking_date, visits(id)').in('status', ['confirmed', 'completed'])
+      .gte('booking_date', addDays(today, -90)).lt('booking_date', today).order('booking_date'),
   ]);
   const home = (id: string) => homes.find((h) => h.id === id);
   const out: AppAlert[] = [];
@@ -58,6 +61,15 @@ export async function getAlerts(supabase: SupabaseClient, settings: Settings): P
       key: `bk-${b.id}`, severity: blockers.length ? (b.booking_date <= addDays(today, 7) ? 'urgent' : 'warning') : 'info', href: `/bookings/${b.id}`,
       title: `${home(b.home_id)?.name ?? 'Booking'} ${fmtDate(b.booking_date)}: still provisional`,
       detail: blockers.length ? blockers.map((x) => x.message).join(' ') : 'Ready to confirm.',
+    });
+  }
+  for (const b of (recentPast ?? []) as (Pick<Booking, 'id' | 'home_id' | 'booking_date'> & { visits: unknown })[]) {
+    const has = Array.isArray(b.visits) ? b.visits.length > 0 : Boolean(b.visits);
+    if (has) continue;
+    out.push({
+      key: `log-${b.id}`, severity: 'warning', href: `/bookings/${b.id}/visit`,
+      title: `${home(b.home_id)?.name ?? 'Visit'} ${fmtDate(b.booking_date)}: visit not logged`,
+      detail: 'Log the films shown so they go on the Filmbank return.',
     });
   }
   const rank = { urgent: 0, warning: 1, info: 2 };

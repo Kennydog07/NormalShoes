@@ -43,3 +43,12 @@ export async function setBookingStatus(id: string, status: BookingStatus, reason
 export async function cancelBooking(id: string, fd: FormData): Promise<ActionResult> {
   return setBookingStatus(id, 'cancelled', str(fd, 'reason') ?? undefined);
 }
+
+/** Remove a visit log; the booking goes back to confirmed so it can be logged again. */
+export async function deleteVisit(bookingId: string): Promise<ActionResult> {
+  return run(async ({ supabase }) => {
+    check(await supabase.from('visits').delete().eq('booking_id', bookingId));
+    check(await supabase.from('bookings').update({ status: 'confirmed' }).eq('id', bookingId).eq('status', 'completed'));
+    return ok(`/bookings/${bookingId}`);
+  });
+}

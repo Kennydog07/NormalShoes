@@ -1,5 +1,6 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { getStudios } from './data';
 import { addDays, licenceYearFor, todayLondon, weekdayMon0 } from './domain/dates';
 
 /**
@@ -106,7 +107,37 @@ export async function loadDemoData(supabase: SupabaseClient) {
   }
   bookings.push({ ...D, home_id: leadHomes[2].id, booking_date: nextWeekday(addDays(today, 7), 4), arrival_time: '14:00', end_time: '16:00', type: 'taster', status: 'provisional', kit_id: kit, notes: 'Free taster: bring the sample DVD list' });
   bookings.push({ ...D, home_id: seaview.id, booking_date: nextWeekday(addDays(today, -10), 4), arrival_time: '10:00', end_time: '12:00', type: 'paid', status: 'cancelled', cancelled_reason: 'Norovirus outbreak, home closed to visitors' });
-  t(await ins('bookings', bookings));
+  const made = t(await ins('bookings', bookings).select('id, home_id, booking_date, status')) as { id: string; home_id: string; booking_date: string; status: string }[];
+
+  // --- Films and logged visits -------------------------------------------
+  const studios = await getStudios(supabase);
+  const studio = (name: string) => studios.find((s) => s.name === name)?.id ?? null;
+  const films = t(await ins('films', [
+    { ...D, title: 'Singin’ in the Rain', year: 1952, studio_id: studio('Warner Bros.'), certificate: 'U', runtime_minutes: 103 },
+    { ...D, title: 'Casablanca', year: 1942, studio_id: studio('Warner Bros.'), certificate: 'U', runtime_minutes: 102 },
+    { ...D, title: 'The Wizard of Oz', year: 1939, studio_id: studio('Warner Bros.'), certificate: 'U', runtime_minutes: 102 },
+    { ...D, title: 'Paddington', year: 2014, studio_id: studio('StudioCanal'), certificate: 'PG', runtime_minutes: 95 },
+    { ...D, title: 'Paddington 2', year: 2017, studio_id: studio('StudioCanal'), certificate: 'PG', runtime_minutes: 103 },
+    { ...D, title: 'The Railway Children', year: 1970, studio_id: studio('StudioCanal'), certificate: 'U', runtime_minutes: 110 },
+    { ...D, title: 'Calendar Girls', year: 2003, notes: 'Demo: studio not set yet, so it shows on the return as needing attention' },
+  ]).select('id, title')) as { id: string; title: string }[];
+  const film = (title: string) => films.find((f) => f.title === title)!.id;
+  // Log every past visit except the most recent one, which is left for the "not logged" alert.
+  const past = made.filter((b) => b.status === 'completed').sort((a, b) => a.booking_date.localeCompare(b.booking_date));
+  const plan: [string[], number, string | null, string | null][] = [
+    [['Singin’ in the Rain'], 22, 'Lots of singing along; staff asked for another musical', null],
+    [['Paddington'], 18, 'Big laughs at the bathroom scene', 'Room too bright: ask for the blinds next time'],
+    [['The Wizard of Oz'], 25, null, null],
+    [['Casablanca', 'The Railway Children'], 20, 'Double bill went down well', null],
+    [['Calendar Girls'], 19, null, 'Disc skipped near the end'],
+  ];
+  for (const [i, b] of past.slice(0, -1).entries()) {
+    const [titles, audience, highlights, issues] = plan[i % plan.length];
+    t(await supabase.rpc('save_visit', {
+      p_visit: { booking_id: b.id, safety_check_ok: true, audience, started_at: '14:15', finished_at: '16:00', miles: b.home_id === seaview.id ? 46 : 18.5, highlights, issues },
+      p_films: titles.map((x) => ({ film_id: film(x), format: x.startsWith('Paddington') ? 'bluray' : 'dvd' })),
+    }));
+  }
 }
 
 function nextWeekday(from: string, wd: number) {
@@ -121,4 +152,15 @@ export async function clearDemoData(supabase: SupabaseClient) {
   if (r1.error) throw new Error(r1.error.message);
   const r2 = await supabase.from('kits').delete().eq('is_demo', true);
   if (r2.error) throw new Error(r2.error.message);
+  // Demo films go too, unless Callum has since logged one at a real visit (the return needs it).
+  const used = await supabase.from('visit_films').select('film_id');
+  if (used.error) throw new Error(used.error.message);
+  const keep = new Set(((used.data ?? []) as { film_id: string }[]).map((r) => r.film_id));
+  const demoFilms = await supabase.from('films').select('id').eq('is_demo', true);
+  if (demoFilms.error) throw new Error(demoFilms.error.message);
+  const drop = ((demoFilms.data ?? []) as { id: string }[]).map((f) => f.id).filter((id) => !keep.has(id));
+  if (drop.length) {
+    const r3 = await supabase.from('films').delete().in('id', drop);
+    if (r3.error) throw new Error(r3.error.message);
+  }
 }

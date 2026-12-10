@@ -16,6 +16,9 @@ export async function proxy(request: NextRequest) {
   });
   const { data } = await supabase.auth.getUser();
   const isLogin = request.nextUrl.pathname.startsWith('/login');
+  if (!data.user && request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.json({ ok: false, error: 'You are signed out. Sign in again; nothing has been lost.' }, { status: 401 });
+  }
   if (!data.user && !isLogin) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';

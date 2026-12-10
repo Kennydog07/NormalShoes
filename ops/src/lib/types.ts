@@ -192,3 +192,57 @@ export function homeAddress(h: Pick<Home, 'address_line1' | 'address_line2' | 't
 export function mapsUrl(h: Pick<Home, 'name' | 'address_line1' | 'address_line2' | 'town' | 'county' | 'postcode'>): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([h.name, homeAddress(h)].filter(Boolean).join(', '))}`;
 }
+
+// ---------------------------------------------------------------------------
+// Phase 2: films and visits
+// ---------------------------------------------------------------------------
+export type FilmFormat = 'dvd' | 'bluray' | 'digital';
+export const FILM_FORMATS: { value: FilmFormat; label: string }[] = [
+  { value: 'dvd', label: 'DVD' },
+  { value: 'bluray', label: 'Blu-ray' },
+  { value: 'digital', label: 'Digital' },
+];
+export const CERTIFICATES = ['U', 'PG', '12', '12A', '15', '18'] as const;
+
+export interface Studio {
+  id: string;
+  name: string;
+  pvsl_participating: boolean;
+  notes: string | null;
+}
+
+export interface Film {
+  id: string;
+  title: string;
+  year: number | null;
+  studio_id: string | null;
+  certificate: string | null;
+  runtime_minutes: number | null;
+  notes: string | null;
+  is_demo: boolean;
+}
+
+export interface Visit {
+  id: string;
+  booking_id: string;
+  safety_check_ok: boolean;
+  safety_notes: string | null;
+  audience: number | null;
+  started_at: string | null;
+  finished_at: string | null;
+  miles: number | null;
+  issues: string | null;
+  highlights: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface VisitFilm {
+  id: string;
+  visit_id: string;
+  film_id: string;
+  format: FilmFormat;
+  position: number;
+}
+
+export const filmLabel = (f: Pick<Film, 'title' | 'year'>) => (f.year ? `${f.title} (${f.year})` : f.title);

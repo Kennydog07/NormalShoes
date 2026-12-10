@@ -21,6 +21,12 @@ export function friendlyDbError(e: { message?: string; code?: string } | null | 
   if (msg.includes('signed_needs_date')) return 'Enter the date the contract was signed.';
   if (msg.includes('licence_dates')) return 'The licence expiry date must be after its start date.';
   if (msg.includes('fixed_fee_needs_amount')) return 'Enter the fixed recharge fee.';
+  if (msg.includes('safety_needs_note')) return 'Say what was wrong with the safety check.';
+  if (msg.includes('visit_times')) return 'The film must finish after it starts.';
+  if (msg.includes('films_owner_title_year')) return 'That film is already in the library.';
+  if (msg.includes('studios_owner_name')) return 'There is already a studio with that name.';
+  if (msg.includes('visit_films') && msg.includes('foreign key')) return 'This film has been shown at a visit, so it stays in the library (the Filmbank return needs it).';
+  if (msg.includes('films_studio_id_fkey')) return 'Films in the library use this studio, so it can’t be deleted. Mark it as not on the PVSL list instead.';
   if (msg.includes('term_order')) return 'The contract end date must be after its start date.';
   return msg;
 }

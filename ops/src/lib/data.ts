@@ -1,7 +1,8 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { PVSL_STUDIOS } from './domain/filmbank';
 import { DEFAULT_PVSL_TARIFF } from './domain/licence';
-import type { Settings, TariffRow } from './types';
+import type { Settings, Studio, TariffRow } from './types';
 
 /** Loads settings, creating the row (plus tariff and a first kit) on first sign-in. */
 export async function getSettings(supabase: SupabaseClient): Promise<Settings> {
@@ -19,4 +20,17 @@ export async function getSettings(supabase: SupabaseClient): Promise<Settings> {
 export async function getTariff(supabase: SupabaseClient): Promise<TariffRow[]> {
   const { data } = await supabase.from('licence_tariff').select('*').order('min_size');
   return (data ?? []) as TariffRow[];
+}
+
+/**
+ * Studios, seeded with the PVSL list the first time they're needed (this also
+ * covers accounts created before Phase 2). Sorted: PVSL studios first, then A–Z.
+ */
+export async function getStudios(supabase: SupabaseClient): Promise<Studio[]> {
+  let { data } = await supabase.from('studios').select('*').order('name');
+  if (!data?.length) {
+    await supabase.from('studios').insert(PVSL_STUDIOS.map((name) => ({ name, pvsl_participating: true })), { defaultToNull: false });
+    ({ data } = await supabase.from('studios').select('*').order('name'));
+  }
+  return ((data ?? []) as Studio[]).sort((a, b) => Number(b.pvsl_participating) - Number(a.pvsl_participating) || a.name.localeCompare(b.name));
 }

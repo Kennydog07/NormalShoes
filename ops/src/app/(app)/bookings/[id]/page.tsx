@@ -5,11 +5,11 @@ import { BookingBadge } from '@/components/status';
 import { Alert, Card, Dl, PageHeader } from '@/components/ui';
 import { blockersFor, complianceByHome } from '@/lib/compliance';
 import { getSettings } from '@/lib/data';
-import { fmtDateLong, fmtTime } from '@/lib/domain/dates';
+import { fmtDateLong, fmtTime, todayLondon } from '@/lib/domain/dates';
 import { HOME_REF_SELECT, toHomeRef } from '@/lib/homes';
 import { requireUser } from '@/lib/supabase/server';
-import { homeAddress, mapsUrl, type Booking, type Contact, type Home, type Kit } from '@/lib/types';
-import { cancelBooking, saveBooking, setBookingStatus } from '../actions';
+import { FILM_FORMATS, filmLabel, homeAddress, mapsUrl, type Booking, type Contact, type Film, type FilmFormat, type Home, type Kit, type Visit } from '@/lib/types';
+import { cancelBooking, deleteVisit, saveBooking, setBookingStatus } from '../actions';
 import { BookingForm } from '../booking-form';
 import { bookingFormData } from '../shared';
 
@@ -28,7 +28,12 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     supabase.from('contacts').select('*').eq('home_id', home.id),
   ]);
   const blockers = blockersFor(compliance[b.home_id], b.booking_date, b.type, settings.taster_requires_contract);
-  const live = b.status === 'provisional' || b.status === 'confirmed';
+  const { data: visit } = await supabase.from('visits').select('*, visit_films(position, format, films(id, title, year, studios(name, pvsl_participating)))')
+    .eq('booking_id', id).maybeSingle<Visit & { visit_films: { position: number; format: FilmFormat; films: Pick<Film, 'id' | 'title' | 'year'> & { studios: { name: string; pvsl_participating: boolean } | null } }[] }>();
+  const films = [...(visit?.visit_films ?? [])].sort((x, y) => x.position - y.position)
+    .map((vf) => ({ ...vf.films, format: vf.format, studioName: vf.films.studios?.name ?? null, covered: vf.films.studios ? vf.films.studios.pvsl_participating : null }));
+  const canLog = (b.status === 'confirmed' || b.status === 'completed') && b.booking_date <= todayLondon();
+  const live = (b.status === 'provisional' || b.status === 'confirmed') && !visit;
 
   if (edit) {
     const { homes, kits } = await bookingFormData(supabase, b.home_id);
@@ -67,9 +72,26 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         <a href={mapsUrl(home)} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-stone-300 bg-white px-4 text-sm font-semibold md:min-h-9">Open in Maps</a>
         {home.phone && <a href={`tel:${home.phone.replace(/\s/g, '')}`} className="inline-flex min-h-12 items-center justify-center rounded-lg border border-stone-300 bg-white px-4 text-sm font-semibold md:min-h-9">Call home</a>}
         {b.status === 'provisional' && blockers.length === 0 && <ActionButton action={setBookingStatus.bind(null, id, 'confirmed')} variant="primary" className="min-h-12 w-full">Confirm booking</ActionButton>}
-        {b.status === 'confirmed' && <ActionButton action={setBookingStatus.bind(null, id, 'completed')} variant="primary" className="min-h-12 w-full" confirm="Mark this visit as completed? (The full visit log with films arrives in phase 2.)">Mark completed</ActionButton>}
+        {canLog && !visit && <Link href={`/bookings/${id}/visit`} className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-brand-600 px-4 text-sm font-semibold text-white md:min-h-9 md:w-auto">Log visit</Link>}
         {b.status === 'confirmed' && <ActionButton action={setBookingStatus.bind(null, id, 'provisional')} className="min-h-12 w-full">Back to provisional</ActionButton>}
       </div>
+
+      {visit && (
+        <Card className="mb-5" title="Visit log" actions={<span className="flex gap-3 text-sm"><Link href={`/bookings/${id}/visit`} className="link">Edit</Link><ActionButton action={deleteVisit.bind(null, id)} variant="danger" confirm="Delete this visit log? The booking goes back to confirmed and the films come off the Filmbank return.">Delete</ActionButton></span>}>
+          <Dl items={[
+            ['Safety check', visit.safety_check_ok ? 'All OK' : <span key="s" className="text-red-700">Problem: {visit.safety_notes}</span>],
+            ['Films', <ul key="f" className="space-y-0.5">{films.map((f) => <li key={f.id}>{filmLabel(f)} <span className="text-stone-500">· {f.studioName ?? 'studio not set'} · {FILM_FORMATS.find((x) => x.value === f.format)?.label}</span>{f.covered === false && <span className="ml-1 text-red-700">(not on PVSL list)</span>}</li>)}</ul>],
+            ['Audience', visit.audience],
+            ['Film times', visit.started_at && `${fmtTime(visit.started_at)}–${fmtTime(visit.finished_at)}`],
+            ['Miles (round trip)', visit.miles],
+            ['Went well', visit.highlights && <span key="h" className="whitespace-pre-line">{visit.highlights}</span>],
+            ['Issues', visit.issues && <span key="i" className="whitespace-pre-line">{visit.issues}</span>],
+          ]} />
+        </Card>
+      )}
+      {b.status === 'completed' && !visit && (
+        <div className="mb-4"><Alert tone="amber" title="No visit log yet">Log the films shown so they go on the Filmbank return. <Link href={`/bookings/${id}/visit`} className="link font-semibold">Log visit →</Link></Alert></div>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Details">
