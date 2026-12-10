@@ -52,7 +52,7 @@ Tick each one. "Expect" is what should happen.
 
 ### F. The booking rule (the important one)
 - [ ] + Booking → **Downsview Court**. Expect: **Confirmed** is greyed out, with a box explaining why (contract not yet signed; licence copy not on file) and that it can be saved as provisional.
-- [ ] Downsview → Contract tab → record it as signed. Downsview → Licence → **Mark copy received today**. Then open one of its provisional bookings. Expect: **Confirm booking** is now available and works.
+- [ ] Downsview → Contract tab → **Record signed copy** (a photo or PDF of the signed copy is required). Downsview → Licence → **Mark copy received today**. Then open one of its provisional bookings. Expect: **Confirm booking** is now available and works.
 - [ ] Set a booking date after 30/04/2027 for The Laurels. Expect: confirmation is blocked because the PVSL expires before the visit.
 - [ ] + Booking → **Orchard View (lead)**: free taster. Expect: it can't be confirmed (no contract). Settings → untick "Free tasters also need a signed contract". Expect: the taster can now be confirmed, but only because Orchard View's own PVSL is on file.
 - [ ] Try booking two homes at overlapping times on the same day. Expect: "This clashes with another booking…"
@@ -60,7 +60,7 @@ Tick each one. "Expect" is what should happen.
 ### G. Calendar and visit day
 - [ ] Laptop: Calendar, month view and week view, previous/next arrows, and hiding/showing cancelled bookings.
 - [ ] Phone: Calendar shows today, this week and next as a list.
-- [ ] Open today's booking on the phone: **Directions** opens Maps at the home, and **Call home** rings it.
+- [ ] Phone, Today: **Directions** opens Maps at the home, and **Call home** rings it. The booking page has the same as **Open in Maps** and **Call home**.
 
 ### H. Expiry alerts
 - [ ] Edit Seaview House's licence expiry to about 25 days from today. Expect: an amber "expires in 25 days" alert saying to chase the home.
