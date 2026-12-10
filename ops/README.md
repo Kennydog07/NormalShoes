@@ -86,6 +86,9 @@ Open http://localhost:3000, sign in, then go to **Settings → Load demo data** 
 
 ## Tests
 
+For a hands-on walkthrough of every Phase 1 feature on phone and laptop, see [TESTING.md](TESTING.md).
+
+
 ```bash
 npm test
 ```
