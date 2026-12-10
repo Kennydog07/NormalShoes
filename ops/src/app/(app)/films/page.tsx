@@ -200,7 +200,7 @@ export default async function FilmsPage({ searchParams }: { searchParams: Promis
         </div>
         {sum.byStudio.length > 0 && (
           <Card title="By studio">
-            <ul className="grid gap-1 text-sm sm:grid-cols-2">{sum.byStudio.map(([n, c]) => <li key={n} className="flex justify-between"><span>{n}</span><span>{c}</span></li>)}</ul>
+            <ul className="max-w-md space-y-1 text-sm">{sum.byStudio.map(([n, c]) => <li key={n} className="flex justify-between"><span>{n}</span><span>{c}</span></li>)}</ul>
           </Card>
         )}
       </div>

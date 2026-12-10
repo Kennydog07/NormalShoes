@@ -126,10 +126,10 @@ export async function loadDemoData(supabase: SupabaseClient) {
   const past = made.filter((b) => b.status === 'completed').sort((a, b) => a.booking_date.localeCompare(b.booking_date));
   const plan: [string[], number, string | null, string | null][] = [
     [['Singin’ in the Rain'], 22, 'Lots of singing along; staff asked for another musical', null],
-    [['Paddington'], 18, 'Big laughs at the bathroom scene', 'Room too bright: ask for the blinds next time'],
-    [['The Wizard of Oz'], 25, null, null],
-    [['Casablanca', 'The Railway Children'], 20, 'Double bill went down well', null],
     [['Calendar Girls'], 19, null, 'Disc skipped near the end'],
+    [['Paddington'], 18, 'Big laughs at the bathroom scene', 'Room too bright: ask for the blinds next time'],
+    [['Casablanca', 'The Railway Children'], 20, 'Double bill went down well', null],
+    [['The Wizard of Oz'], 25, null, null],
   ];
   for (const [i, b] of past.slice(0, -1).entries()) {
     const [titles, audience, highlights, issues] = plan[i % plan.length];
