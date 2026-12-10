@@ -1,0 +1,65 @@
+import 'server-only';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { blockersFor, complianceByHome } from './compliance';
+import { addDays, fmtDate, todayLondon } from './domain/dates';
+import { countsAsPvsl, expiryAlerts, hasCopy } from './domain/licence';
+import { homeDirectory } from './homes';
+import type { Booking, Settings } from './types';
+
+export interface AppAlert {
+  key: string;
+  severity: 'urgent' | 'warning' | 'info';
+  title: string;
+  detail: string;
+  href: string;
+}
+
+/** Compliance alerts: licences, contracts and bookings that can't be confirmed. */
+export async function getAlerts(supabase: SupabaseClient, settings: Settings): Promise<AppAlert[]> {
+  const today = todayLondon();
+  const [homes, compliance, { data: upcoming }] = await Promise.all([
+    homeDirectory(supabase),
+    complianceByHome(supabase),
+    supabase.from('bookings').select('id, home_id, booking_date, type').eq('status', 'provisional')
+      .gte('booking_date', today).lte('booking_date', addDays(today, 21)),
+  ]);
+  const home = (id: string) => homes.find((h) => h.id === id);
+  const out: AppAlert[] = [];
+  const allLicences = Object.values(compliance).flatMap((c) => c.licences);
+
+  // Expiry alerts: active clients only (a lead's or ended client's licence is their business).
+  for (const a of expiryAlerts(allLicences, today, settings.alert_days)) {
+    const h = home(a.home_id);
+    if (h?.clientStatus !== 'active') continue;
+    out.push({
+      key: `lic-${a.licence_id}`, severity: a.severity, href: `/licences/${a.licence_id}`,
+      title: `${h.name}: licence ${a.days_left < 0 ? `expired ${fmtDate(addDays(today, a.days_left))}` : `expires in ${a.days_left} day${a.days_left === 1 ? '' : 's'}`}`,
+      detail: a.action,
+    });
+  }
+  for (const h of homes.filter((x) => x.clientStatus === 'active')) {
+    const comp = compliance[h.id];
+    const current = (comp?.licences ?? []).filter((l) => countsAsPvsl(l) && l.start_date <= today && l.expiry_date >= today);
+    const alreadyAlerted = out.some((a) => (comp?.licences ?? []).some((l) => a.key === `lic-${l.id}`));
+    if (current.length === 0 && !alreadyAlerted) {
+      out.push({ key: `nolic-${h.id}`, severity: 'urgent', href: `${h.href}?tab=licence`, title: `${h.name}: no current licence`, detail: 'No visits can be confirmed until a PVSL is on file.' });
+    } else if (current.length > 0 && !current.some(hasCopy)) {
+      const l = current[0];
+      out.push({ key: `copy-${l.id}`, severity: 'warning', href: `/licences/${l.id}`, title: `${h.name}: licence copy missing`, detail: l.managed_by === 'home' ? 'Chase the home for a copy.' : 'Upload the licence Filmbank issued.' });
+    }
+    const signed = (comp?.contracts ?? []).some((k) => k.status === 'signed' && k.term_start <= today && (!k.term_end || k.term_end >= today));
+    if (!signed) {
+      out.push({ key: `con-${h.id}`, severity: 'warning', href: `${h.href}?tab=contract`, title: `${h.name}: no signed contract`, detail: (comp?.contracts ?? []).some((k) => k.status === 'sent') ? 'Contract sent, awaiting signature.' : 'Create and send the booking agreement.' });
+    }
+  }
+  for (const b of (upcoming ?? []) as Pick<Booking, 'id' | 'home_id' | 'booking_date' | 'type'>[]) {
+    const blockers = blockersFor(compliance[b.home_id], b.booking_date, b.type, settings.taster_requires_contract);
+    out.push({
+      key: `bk-${b.id}`, severity: blockers.length ? (b.booking_date <= addDays(today, 7) ? 'urgent' : 'warning') : 'info', href: `/bookings/${b.id}`,
+      title: `${home(b.home_id)?.name ?? 'Booking'} ${fmtDate(b.booking_date)}: still provisional`,
+      detail: blockers.length ? blockers.map((x) => x.message).join(' ') : 'Ready to confirm.',
+    });
+  }
+  const rank = { urgent: 0, warning: 1, info: 2 };
+  return out.sort((a, b) => rank[a.severity] - rank[b.severity]);
+}

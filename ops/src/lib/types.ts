@@ -1,0 +1,194 @@
+import type { ISODate } from './domain/dates';
+
+export type LeadStage = 'new' | 'contacted' | 'taster_booked' | 'taster_done' | 'won' | 'lost';
+export const LEAD_STAGES: { value: LeadStage; label: string }[] = [
+  { value: 'new', label: 'New' },
+  { value: 'contacted', label: 'Contacted' },
+  { value: 'taster_booked', label: 'Taster booked' },
+  { value: 'taster_done', label: 'Taster done' },
+  { value: 'won', label: 'Won' },
+  { value: 'lost', label: 'Lost' },
+];
+export const stageLabel = (s: LeadStage) => LEAD_STAGES.find((x) => x.value === s)?.label ?? s;
+
+export type ContactRole = 'manager' | 'activities_coordinator' | 'billing' | 'deputy_manager' | 'other';
+export const CONTACT_ROLES: { value: ContactRole; label: string }[] = [
+  { value: 'manager', label: 'Manager' },
+  { value: 'deputy_manager', label: 'Deputy manager' },
+  { value: 'activities_coordinator', label: 'Activities coordinator' },
+  { value: 'billing', label: 'Billing / accounts' },
+  { value: 'other', label: 'Other' },
+];
+export const roleLabel = (r: ContactRole) => CONTACT_ROLES.find((x) => x.value === r)?.label ?? r;
+
+export interface Home {
+  id: string;
+  name: string;
+  address_line1: string | null;
+  address_line2: string | null;
+  town: string | null;
+  county: string | null;
+  postcode: string | null;
+  phone: string | null;
+  email: string | null;
+  group_name: string | null;
+  beds: number | null;
+  residents: number | null;
+  staff_count: number | null;
+  source: string | null;
+  notes: string | null;
+  is_demo: boolean;
+}
+
+export interface Contact {
+  id: string;
+  home_id: string;
+  name: string;
+  role: ContactRole;
+  role_label: string | null;
+  phone: string | null;
+  email: string | null;
+  is_billing: boolean;
+  notes: string | null;
+}
+
+export interface Lead {
+  id: string;
+  home_id: string;
+  stage: LeadStage;
+  lost_reason: string | null;
+  stage_changed_at: string;
+  converted_at: string | null;
+  created_at: string;
+}
+
+export type ActivityType = 'call' | 'email' | 'visit' | 'note' | 'stage_change';
+export interface Activity {
+  id: string;
+  home_id: string;
+  type: ActivityType;
+  occurred_at: string;
+  summary: string;
+  follow_up_on: ISODate | null;
+  follow_up_done: boolean;
+}
+
+export type ClientStatus = 'active' | 'paused' | 'ended';
+export interface Client {
+  id: string;
+  home_id: string;
+  price_pence: number;
+  payment_terms_days: number;
+  status: ClientStatus;
+  started_on: ISODate;
+  notes: string | null;
+}
+
+export type ContractStatus = 'draft' | 'sent' | 'signed' | 'expired';
+export interface Contract {
+  id: string;
+  client_id: string;
+  status: ContractStatus;
+  term_start: ISODate;
+  term_end: ISODate | null;
+  price_pence: number;
+  payment_terms_days: number;
+  cancellation_terms: string;
+  licence_variant: 'home' | 'normal_shoes';
+  recharge_terms: string | null;
+  sent_on: ISODate | null;
+  signed_on: ISODate | null;
+  signed_file_path: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+export type RechargeMode = 'none' | 'at_cost' | 'fixed_fee';
+export interface Licence {
+  id: string;
+  home_id: string;
+  type: 'PVSL' | 'MPLC' | 'other';
+  counts_as_pvsl: boolean;
+  holder_name: string;
+  licence_number: string | null;
+  start_date: ISODate;
+  expiry_date: ISODate;
+  group_size: number | null;
+  band_label: string | null;
+  cost_pence: number | null;
+  copy_file_path: string | null;
+  copy_received_on: ISODate | null;
+  managed_by: 'home' | 'normal_shoes';
+  application_date: ISODate | null;
+  amount_paid_pence: number | null;
+  payment_reference: string | null;
+  recharge: RechargeMode;
+  recharge_fee_pence: number | null;
+  recharged_at: string | null;
+  notes: string | null;
+}
+
+export interface TariffRow {
+  id: string;
+  label: string;
+  min_size: number;
+  max_size: number | null;
+  price_pence: number | null;
+  sort_order: number;
+}
+
+export interface Kit {
+  id: string;
+  name: string;
+  description: string | null;
+  active: boolean;
+}
+
+export type BookingStatus = 'provisional' | 'confirmed' | 'completed' | 'cancelled';
+export interface Booking {
+  id: string;
+  home_id: string;
+  booking_date: ISODate;
+  arrival_time: string;
+  end_time: string;
+  type: 'taster' | 'paid';
+  status: BookingStatus;
+  kit_id: string | null;
+  notes: string | null;
+  cancelled_reason: string | null;
+}
+
+export interface Settings {
+  owner_id: string;
+  business_name: string;
+  business_address: string | null;
+  business_email: string | null;
+  business_phone: string | null;
+  bank_name: string | null;
+  bank_account_name: string | null;
+  bank_sort_code: string | null;
+  bank_account_number: string | null;
+  default_price_pence: number;
+  default_payment_terms_days: number;
+  default_visit_minutes: number;
+  mileage_rate_pence: number;
+  mileage_rate_after_10k_pence: number;
+  alert_days: number[];
+  contract_term_months: number;
+  contract_cancellation_terms: string;
+  ns_contact_name: string | null;
+  ns_contact_email: string | null;
+  ns_contact_phone: string | null;
+  ns_recharge_mode: RechargeMode;
+  ns_recharge_fee_pence: number | null;
+  filmbank_quarters: 'calendar' | 'licence_year';
+  taster_requires_contract: boolean;
+}
+
+export function homeAddress(h: Pick<Home, 'address_line1' | 'address_line2' | 'town' | 'county' | 'postcode'>): string {
+  return [h.address_line1, h.address_line2, h.town, h.county, h.postcode].filter(Boolean).join(', ');
+}
+
+export function mapsUrl(h: Pick<Home, 'name' | 'address_line1' | 'address_line2' | 'town' | 'county' | 'postcode'>): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([h.name, homeAddress(h)].filter(Boolean).join(', '))}`;
+}

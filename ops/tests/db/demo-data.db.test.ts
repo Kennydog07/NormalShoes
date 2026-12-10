@@ -1,0 +1,50 @@
+// Runs only via `npm run test:db` (needs DATABASE_URL to a migrated test database).
+import { Client } from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { clearDemoData, loadDemoData } from '@/lib/demo';
+import { fakeSupabase } from './pg-supabase';
+
+const url = process.env.DATABASE_URL;
+const USER = '33333333-3333-3333-3333-333333333333';
+
+describe.skipIf(!url)('demo data against the real schema', () => {
+  const pg = new Client({ connectionString: url });
+  const sb = () => fakeSupabase(pg) as unknown as SupabaseClient;
+  const count = async (sql: string) => Number((await pg.query(sql)).rows[0].n);
+
+  beforeAll(async () => {
+    await pg.connect();
+    await pg.query(`insert into auth.users values ($1, 'demo@example.com') on conflict do nothing`, [USER]);
+    await pg.query(`set role authenticated`);
+    await pg.query(`select set_config('request.jwt.claim.sub', $1, false)`, [USER]);
+    await pg.query(`insert into settings default values on conflict do nothing`);
+    await pg.query(`insert into homes (name) values ('Callum''s own real home')`);
+  });
+  afterAll(async () => { await pg.end(); });
+
+  it('loads without breaking any constraint, trigger or the booking rule', async () => {
+    await loadDemoData(sb());
+    expect(await count(`select count(*) n from clients where is_demo`)).toBe(3);
+    expect(await count(`select count(*) n from leads where is_demo`)).toBe(6);
+    expect(await count(`select count(distinct stage) n from leads where is_demo`)).toBe(6);
+    expect(await count(`select count(*) n from licences where is_demo and managed_by = 'normal_shoes'`)).toBe(1);
+    expect(await count(`select count(*) n from bookings where is_demo`)).toBeGreaterThanOrEqual(10);
+    expect(await count(`select count(*) n from bookings where is_demo and status = 'confirmed'`)).toBeGreaterThan(0);
+    expect(await count(`select count(*) n from bookings where is_demo and status = 'completed'`)).toBeGreaterThan(0);
+    expect(await count(`select count(*) n from bookings where is_demo and status = 'provisional'`)).toBeGreaterThan(0);
+  });
+
+  it('Downsview Court bookings cannot be confirmed (contract unsigned, no licence copy)', async () => {
+    const r = await pg.query(`select b.id from bookings b join homes h on h.id = b.home_id where h.name = 'Downsview Court' and b.status = 'provisional' limit 1`);
+    await expect(pg.query(`update bookings set status = 'confirmed' where id = $1`, [r.rows[0].id])).rejects.toThrow(/No signed contract.*Licence copy not on file/);
+  });
+
+  it('clearing removes only demo records', async () => {
+    await clearDemoData(sb());
+    expect(await count(`select count(*) n from homes where is_demo`)).toBe(0);
+    expect(await count(`select count(*) n from bookings`)).toBe(0);
+    expect(await count(`select count(*) n from kits where is_demo`)).toBe(0);
+    expect(await count(`select count(*) n from homes where name = 'Callum''s own real home'`)).toBe(1);
+  });
+});

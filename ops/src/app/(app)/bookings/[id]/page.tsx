@@ -1,0 +1,104 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ActionButton, DraftForm } from '@/components/draft-form';
+import { BookingBadge } from '@/components/status';
+import { Alert, Card, Dl, PageHeader } from '@/components/ui';
+import { blockersFor, complianceByHome } from '@/lib/compliance';
+import { getSettings } from '@/lib/data';
+import { fmtDateLong, fmtTime } from '@/lib/domain/dates';
+import { HOME_REF_SELECT, toHomeRef } from '@/lib/homes';
+import { requireUser } from '@/lib/supabase/server';
+import { homeAddress, mapsUrl, type Booking, type Contact, type Home, type Kit } from '@/lib/types';
+import { cancelBooking, saveBooking, setBookingStatus } from '../actions';
+import { BookingForm } from '../booking-form';
+import { bookingFormData } from '../shared';
+
+export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ edit?: string }> }) {
+  const { id } = await params;
+  const { edit } = await searchParams;
+  const { supabase } = await requireUser();
+  const { data: b } = await supabase.from('bookings').select(`*, homes(${HOME_REF_SELECT}), kits(name)`).eq('id', id)
+    .maybeSingle<Booking & { homes: Home & Parameters<typeof toHomeRef>[0]; kits: Pick<Kit, 'name'> | null }>();
+  if (!b) notFound();
+  const home = b.homes;
+  const ref = toHomeRef(home);
+  const settings = await getSettings(supabase);
+  const [compliance, { data: contacts }] = await Promise.all([
+    complianceByHome(supabase, [b.home_id]),
+    supabase.from('contacts').select('*').eq('home_id', home.id),
+  ]);
+  const blockers = blockersFor(compliance[b.home_id], b.booking_date, b.type, settings.taster_requires_contract);
+  const live = b.status === 'provisional' || b.status === 'confirmed';
+
+  if (edit) {
+    const { homes, kits } = await bookingFormData(supabase, b.home_id);
+    return (
+      <>
+        <PageHeader title="Edit booking" back={{ href: `/bookings/${id}`, label: 'Booking' }} />
+        <Card><BookingForm action={saveBooking.bind(null, id)} booking={b} homes={homes} kits={kits} tasterRequiresContract={settings.taster_requires_contract}
+          defaults={{ date: b.booking_date, arrival: b.arrival_time.slice(0, 5), visitMinutes: settings.default_visit_minutes }} /></Card>
+      </>
+    );
+  }
+
+  const fixHref = ref.clientId
+    ? `${ref.href}?tab=${blockers[0]?.code === 'no_signed_contract' ? 'contract' : 'licence'}`
+    : blockers[0]?.code === 'no_signed_contract' ? ref.href : `/licences/new?home=${home.id}`;
+
+  return (
+    <>
+      <PageHeader back={{ href: '/calendar', label: 'Calendar' }} title={home.name}
+        subtitle={<span className="flex flex-wrap items-center gap-2"><BookingBadge status={b.status} /> {fmtDateLong(b.booking_date)} · {fmtTime(b.arrival_time)}–{fmtTime(b.end_time)}</span>}
+        actions={<Link href={`/bookings/${id}?edit=1`} className="link text-sm">Edit</Link>} />
+
+      {b.status === 'provisional' && blockers.length > 0 && (
+        <div className="mb-4">
+          <Alert tone="amber" title="Can’t be confirmed yet">
+            <p>Confirming needs {b.type === 'taster' && !settings.taster_requires_contract ? 'a valid PVSL' : 'a signed contract and a valid PVSL'} on file covering {fmtDateLong(b.booking_date)}.</p>
+            <ul className="mt-2 list-disc pl-5">{blockers.map((x) => <li key={x.code}><strong>{x.message}</strong> {x.fix}</li>)}</ul>
+            {!ref.clientId && blockers.some((x) => x.code === 'no_signed_contract') && <p className="mt-2">This home is still a lead: convert it to a client to set up the contract.</p>}
+            <Link href={fixHref} className="link mt-2 inline-block font-semibold">Fix it →</Link>
+          </Alert>
+        </div>
+      )}
+      {b.status === 'cancelled' && <div className="mb-4"><Alert tone="red" title="Cancelled">{b.cancelled_reason}</Alert></div>}
+
+      <div className="mb-5 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+        <a href={mapsUrl(home)} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center justify-center rounded-lg border border-stone-300 bg-white px-4 text-sm font-semibold md:min-h-9">Open in Maps</a>
+        {home.phone && <a href={`tel:${home.phone.replace(/\s/g, '')}`} className="inline-flex min-h-12 items-center justify-center rounded-lg border border-stone-300 bg-white px-4 text-sm font-semibold md:min-h-9">Call home</a>}
+        {b.status === 'provisional' && blockers.length === 0 && <ActionButton action={setBookingStatus.bind(null, id, 'confirmed')} variant="primary" className="min-h-12 w-full">Confirm booking</ActionButton>}
+        {b.status === 'confirmed' && <ActionButton action={setBookingStatus.bind(null, id, 'completed')} variant="primary" className="min-h-12 w-full" confirm="Mark this visit as completed? (The full visit log with films arrives in phase 2.)">Mark completed</ActionButton>}
+        {b.status === 'confirmed' && <ActionButton action={setBookingStatus.bind(null, id, 'provisional')} className="min-h-12 w-full">Back to provisional</ActionButton>}
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Details">
+          <Dl items={[
+            ['Type', b.type === 'taster' ? 'Free taster' : 'Paid visit'],
+            ['Kit', b.kits?.name],
+            ['Address', <a key="a" className="link" href={mapsUrl(home)} target="_blank" rel="noreferrer">{homeAddress(home) || 'Open in Maps'}</a>],
+            [ref.clientId ? 'Client' : 'Lead', <Link key="c" className="link" href={ref.href}>{home.name}</Link>],
+            ['Notes', b.notes && <span className="whitespace-pre-line">{b.notes}</span>],
+          ]} />
+        </Card>
+        <Card title="Contacts at the home">
+          <ul className="space-y-2 text-sm">
+            {((contacts ?? []) as Contact[]).map((c) => (
+              <li key={c.id}>{c.name} {c.phone && <a className="link ml-2" href={`tel:${c.phone.replace(/\s/g, '')}`}>{c.phone}</a>}</li>
+            ))}
+            {!contacts?.length && <li className="text-stone-500">No contacts recorded.</li>}
+          </ul>
+        </Card>
+      </div>
+
+      {live && (
+        <details className="mt-5">
+          <summary className="cursor-pointer text-sm font-semibold text-red-700">Cancel this booking</summary>
+          <DraftForm action={cancelBooking.bind(null, id)} submitLabel="Cancel booking" submitClassName="bg-red-600 hover:bg-red-700" className="mt-3 max-w-md">
+            <input name="reason" required placeholder="Reason" className="input" aria-label="Reason" />
+          </DraftForm>
+        </details>
+      )}
+    </>
+  );
+}

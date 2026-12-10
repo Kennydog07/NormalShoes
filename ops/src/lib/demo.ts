@@ -1,0 +1,119 @@
+import 'server-only';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { addDays, licenceYearFor, todayLondon, weekdayMon0 } from './domain/dates';
+
+/**
+ * Realistic demo data, all flagged is_demo so "Clear demo data" removes exactly it.
+ * Fictional homes and staff; no residents.
+ */
+export async function loadDemoData(supabase: SupabaseClient) {
+  const today = todayLondon();
+  const t = <T,>(r: { data: T | null; error: { message: string } | null }): T => {
+    if (r.error) throw new Error(r.error.message);
+    return r.data as T;
+  };
+  const D = { is_demo: true };
+
+  // --- Clients -------------------------------------------------------------
+  const homes = t(await supabase.from('homes').insert([
+    { ...D, name: 'Seaview House', address_line1: '14 Marine Parade', town: 'Eastbourne', county: 'East Sussex', postcode: 'BN21 3DX', phone: '01323 555 101', email: 'office@seaview.example', group_name: 'Coastal Care Homes', beds: 42, residents: 38, staff_count: 55, source: 'Referral' },
+    { ...D, name: 'The Laurels', address_line1: '3 Priory Lane', town: 'Lewes', county: 'East Sussex', postcode: 'BN7 1AB', phone: '01273 555 202', email: 'manager@laurels.example', beds: 28, residents: 26, staff_count: 34, source: 'Cold call' },
+    { ...D, name: 'Downsview Court', address_line1: '88 Dyke Road', town: 'Hove', county: 'East Sussex', postcode: 'BN3 6EH', phone: '01273 555 303', email: 'activities@downsview.example', group_name: 'Southdown Living', beds: 64, residents: 60, staff_count: 80, source: 'Event' },
+  ]).select('id, name'));
+  const [seaview, laurels, downsview] = homes;
+
+  t(await supabase.from('contacts').insert([
+    { ...D, home_id: seaview.id, name: 'Priya Shah', role: 'manager', phone: '07700 900101', email: 'priya@seaview.example' },
+    { ...D, home_id: seaview.id, name: 'Tom Hughes', role: 'activities_coordinator', phone: '07700 900102' },
+    { ...D, home_id: seaview.id, name: 'Accounts', role: 'billing', email: 'accounts@coastalcare.example', is_billing: true },
+    { ...D, home_id: laurels.id, name: 'Margaret Ellis', role: 'manager', phone: '07700 900201', email: 'margaret@laurels.example', is_billing: true },
+    { ...D, home_id: downsview.id, name: 'Jo Bennett', role: 'activities_coordinator', phone: '07700 900301', email: 'jo@downsview.example' },
+    { ...D, home_id: downsview.id, name: 'Sam Okafor', role: 'manager', phone: '07700 900302' },
+  ]));
+
+  const clients = t(await supabase.from('clients').insert([
+    { ...D, home_id: seaview.id, price_pence: 14900, started_on: addDays(today, -120) },
+    { ...D, home_id: laurels.id, price_pence: 13900, started_on: addDays(today, -90), notes: 'Small lounge; screen fits on the left wall.' },
+    { ...D, home_id: downsview.id, price_pence: 14900, started_on: addDays(today, -10) },
+  ]).select('id, home_id'));
+  const clientFor = (homeId: string) => clients.find((c: { home_id: string }) => c.home_id === homeId)!.id;
+
+  const cancel = 'Either party may cancel an individual visit free of charge with at least 7 days’ notice. Either party may end this agreement with 30 days’ written notice.';
+  t(await supabase.from('contracts').insert([
+    { ...D, client_id: clientFor(seaview.id), status: 'signed', term_start: addDays(today, -120), term_end: addDays(today, 245), price_pence: 14900, payment_terms_days: 14, cancellation_terms: cancel, licence_variant: 'home', sent_on: addDays(today, -125), signed_on: addDays(today, -121) },
+    { ...D, client_id: clientFor(laurels.id), status: 'signed', term_start: addDays(today, -90), term_end: addDays(today, 275), price_pence: 13900, payment_terms_days: 14, cancellation_terms: cancel, licence_variant: 'normal_shoes', recharge_terms: 'The licence fee paid by Normal Shoes will be recharged to the Client at cost on the next invoice after the licence is issued or renewed.', sent_on: addDays(today, -95), signed_on: addDays(today, -92) },
+    { ...D, client_id: clientFor(downsview.id), status: 'sent', term_start: addDays(today, -5), term_end: addDays(today, 360), price_pence: 14900, payment_terms_days: 14, cancellation_terms: cancel, licence_variant: 'home', sent_on: addDays(today, -6) },
+  ]));
+
+  // Licence years: cover the past fortnight of demo bookings as well as today.
+  const year = licenceYearFor(today);
+  const start = addDays(today, -21) < year.start ? licenceYearFor(addDays(today, -21)).start : year.start;
+  t(await supabase.from('licences').insert([
+    { ...D, home_id: seaview.id, type: 'PVSL', holder_name: 'Seaview House', licence_number: 'PVSL-48213', start_date: start, expiry_date: year.end, group_size: 93, band_label: '1–249', cost_pence: 14667, copy_received_on: year.start, managed_by: 'home' },
+    { ...D, home_id: laurels.id, type: 'PVSL', holder_name: 'The Laurels', licence_number: 'PVSL-50977', start_date: start, expiry_date: year.end, group_size: 60, band_label: '1–249', cost_pence: 14667, copy_received_on: addDays(year.start, 3), managed_by: 'normal_shoes', application_date: addDays(year.start, -14), amount_paid_pence: 17600, payment_reference: 'FB-INV-77120', recharge: 'at_cost' },
+    { ...D, home_id: downsview.id, type: 'PVSL', holder_name: 'Downsview Court', licence_number: null, start_date: year.start, expiry_date: year.end, group_size: 140, band_label: '1–249', cost_pence: 14667, managed_by: 'home', notes: 'Home says it holds a licence; copy requested.' },
+  ]));
+
+  // --- Leads: one per stage -------------------------------------------------
+  const leadHomes = t(await supabase.from('homes').insert([
+    { ...D, name: 'Cedar Lodge', town: 'Bexhill-on-Sea', county: 'East Sussex', postcode: 'TN39 3LH', phone: '01424 555 401', beds: 30, source: 'Website' },
+    { ...D, name: 'Hollybank Care Home', town: 'Haywards Heath', county: 'West Sussex', postcode: 'RH16 1XU', phone: '01444 555 402', beds: 48, residents: 44, staff_count: 60, group_name: 'Southdown Living', source: 'Group introduction' },
+    { ...D, name: 'Orchard View', town: 'Crawley', county: 'West Sussex', postcode: 'RH10 1EG', phone: '01293 555 403', beds: 36, source: 'Cold call' },
+    { ...D, name: 'St Anne’s Residential', town: 'Worthing', county: 'West Sussex', postcode: 'BN11 1HD', phone: '01903 555 404', beds: 25, source: 'Referral' },
+    { ...D, name: 'Meadowbrook House', town: 'Chichester', county: 'West Sussex', postcode: 'PO19 1RQ', phone: '01243 555 405', beds: 52, source: 'Event' },
+    { ...D, name: 'Glenmore Nursing Home', town: 'Hastings', county: 'East Sussex', postcode: 'TN34 1QP', phone: '01424 555 406', beds: 70, source: 'Cold call' },
+  ]).select('id, name'));
+  const stages = ['new', 'contacted', 'taster_booked', 'taster_done', 'won', 'lost'] as const;
+  t(await supabase.from('leads').insert(leadHomes.map((h: { id: string }, i: number) => ({
+    ...D, home_id: h.id, stage: stages[i], stage_changed_at: new Date(Date.now() - (6 - i) * 3 * 86400000).toISOString(),
+    lost_reason: stages[i] === 'lost' ? 'No budget for activities this year' : null,
+  }))));
+  t(await supabase.from('contacts').insert([
+    { ...D, home_id: leadHomes[1].id, name: 'Rachel Moore', role: 'activities_coordinator', phone: '07700 900402' },
+    { ...D, home_id: leadHomes[2].id, name: 'Dev Patel', role: 'manager', phone: '07700 900403', email: 'dev@orchardview.example' },
+    { ...D, home_id: leadHomes[3].id, name: 'Helen Clarke', role: 'manager', phone: '07700 900404' },
+    { ...D, home_id: leadHomes[4].id, name: 'Chris Lowe', role: 'manager', email: 'chris@meadowbrook.example', is_billing: true },
+  ]));
+  t(await supabase.from('activities').insert([
+    { ...D, home_id: leadHomes[0].id, type: 'note', summary: 'Found via website enquiry form', follow_up_on: today },
+    { ...D, home_id: leadHomes[1].id, type: 'call', summary: 'Spoke to Rachel, send brochure and prices', follow_up_on: addDays(today, -2), occurred_at: new Date(Date.now() - 5 * 86400000).toISOString() },
+    { ...D, home_id: leadHomes[2].id, type: 'call', summary: 'Taster booked for next week', follow_up_on: addDays(today, 8) },
+    { ...D, home_id: leadHomes[3].id, type: 'visit', summary: 'Taster went well: residents loved the musical', follow_up_on: today },
+    { ...D, home_id: leadHomes[4].id, type: 'email', summary: 'Chris confirmed they want monthly visits' },
+    { ...D, home_id: leadHomes[5].id, type: 'call', summary: 'Not this financial year' },
+    { ...D, home_id: seaview.id, type: 'call', summary: 'Check DVD list before next visit', follow_up_on: addDays(today, 3) },
+  ]));
+  // Orchard View holds its own PVSL already (recorded so its taster can go ahead).
+  t(await supabase.from('licences').insert({ ...D, home_id: leadHomes[2].id, type: 'PVSL', holder_name: 'Orchard View', start_date: year.start, expiry_date: year.end, managed_by: 'home', copy_received_on: addDays(today, -1) }));
+
+  // --- Kit and a month of bookings -----------------------------------------
+  const kits = t(await supabase.from('kits').insert([
+    { ...D, name: 'Demo kit 1', description: 'Epson projector, 100" screen, Bose PA, Blu-ray player' },
+  ]).select('id'));
+  const kit = kits[0].id;
+  const bookings: Record<string, unknown>[] = [];
+  for (let d = addDays(today, -14); d <= addDays(today, 16); d = addDays(d, 1)) {
+    const wd = weekdayMon0(d);
+    const past = d < today;
+    if (wd === 1) bookings.push({ ...D, home_id: seaview.id, booking_date: d, arrival_time: '13:30', end_time: '16:30', type: 'paid', status: past ? 'completed' : 'confirmed', kit_id: kit });
+    if (wd === 3) bookings.push({ ...D, home_id: laurels.id, booking_date: d, arrival_time: '14:00', end_time: '17:00', type: 'paid', status: past ? 'completed' : 'confirmed', kit_id: kit, notes: 'Park at the rear; use the side door.' });
+    if (wd === 2 && !past) bookings.push({ ...D, home_id: downsview.id, booking_date: d, arrival_time: '14:30', end_time: '17:00', type: 'paid', status: 'provisional', kit_id: kit });
+  }
+  bookings.push({ ...D, home_id: leadHomes[2].id, booking_date: nextWeekday(addDays(today, 7), 4), arrival_time: '14:00', end_time: '16:00', type: 'taster', status: 'provisional', kit_id: kit, notes: 'Free taster: bring the sample DVD list' });
+  bookings.push({ ...D, home_id: seaview.id, booking_date: nextWeekday(addDays(today, -10), 4), arrival_time: '10:00', end_time: '12:00', type: 'paid', status: 'cancelled', cancelled_reason: 'Norovirus outbreak, home closed to visitors' });
+  t(await supabase.from('bookings').insert(bookings));
+}
+
+function nextWeekday(from: string, wd: number) {
+  let d = from;
+  while (weekdayMon0(d) !== wd) d = addDays(d, 1);
+  return d;
+}
+
+export async function clearDemoData(supabase: SupabaseClient) {
+  // Homes cascade to contacts, leads, activities, clients (and their contracts), licences and bookings.
+  const r1 = await supabase.from('homes').delete().eq('is_demo', true);
+  if (r1.error) throw new Error(r1.error.message);
+  const r2 = await supabase.from('kits').delete().eq('is_demo', true);
+  if (r2.error) throw new Error(r2.error.message);
+}
