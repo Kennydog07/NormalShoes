@@ -11,10 +11,13 @@ export function fakeSupabase(pg: Client) {
     from(table: string) {
       let op: 'insert' | 'delete' | 'select' = 'select';
       let rows: Record<string, unknown>[] = [];
+      let defaultToNull = true;
       let returning = '';
       const where: [string, unknown][] = [];
       const b = {
-        insert(r: Record<string, unknown> | Record<string, unknown>[]) { op = 'insert'; rows = Array.isArray(r) ? r : [r]; return b; },
+        insert(r: Record<string, unknown> | Record<string, unknown>[], opts?: { defaultToNull?: boolean }) {
+          op = 'insert'; rows = Array.isArray(r) ? r : [r]; defaultToNull = opts?.defaultToNull ?? true; return b;
+        },
         delete() { op = 'delete'; return b; },
         select(cols = '*') { if (op === 'insert') returning = cols; return b; },
         eq(col: string, val: unknown) { where.push([col, val]); return b; },
@@ -24,7 +27,12 @@ export function fakeSupabase(pg: Client) {
         try {
           if (op === 'insert') {
             const out: unknown[] = [];
-            for (const row of rows) {
+            // Like PostgREST: in a bulk insert every row gets every column named in
+            // any row, and a column a row leaves out becomes NULL unless
+            // defaultToNull is false (then the column default applies).
+            const union = [...new Set(rows.flatMap((r) => Object.keys(r)))];
+            for (const original of rows) {
+              const row = defaultToNull ? Object.fromEntries(union.map((k) => [k, original[k] ?? null])) : original;
               const keys = Object.keys(row);
               const sql = `insert into ${table} (${keys.join(',')}) values (${keys.map((_, i) => `$${i + 1}`).join(',')})${returning ? ` returning ${returning}` : ''}`;
               const r = await pg.query(sql, keys.map((k) => row[k]));
