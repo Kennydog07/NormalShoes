@@ -21,3 +21,12 @@ export function LicenceBadge({ status }: { status: LicenceStatus | 'none' }) {
 export function ManagerBadge({ by }: { by: 'home' | 'normal_shoes' }) {
   return by === 'normal_shoes' ? <Badge tone="purple">Normal Shoes</Badge> : <Badge>Home</Badge>;
 }
+
+export function InvoiceBadge({ view, daysOverdue }: { view: import('@/lib/domain/invoicing').InvoiceView; daysOverdue?: number }) {
+  if (view === 'draft') return <Badge tone="grey">Draft</Badge>;
+  if (view === 'unpaid') return <Badge tone="blue">Unpaid</Badge>;
+  if (view === 'overdue') return <Badge tone="red">Overdue{daysOverdue ? ` ${daysOverdue}d` : ''}</Badge>;
+  if (view === 'paid') return <Badge tone="green">Paid</Badge>;
+  return <Badge tone="grey">Void</Badge>;
+}
+

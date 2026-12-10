@@ -4,7 +4,10 @@ import { blockersFor, complianceByHome } from './compliance';
 import { addDays, fmtDate, todayLondon } from './domain/dates';
 import { countsAsPvsl, expiryAlerts, hasCopy } from './domain/licence';
 import { homeDirectory } from './homes';
-import type { Booking, Settings } from './types';
+import { invoiceView } from './domain/invoicing';
+import { fmtMoney } from './domain/money';
+import { unbilled } from './invoicing';
+import type { Booking, Invoice, Settings } from './types';
 
 export interface AppAlert {
   key: string;
@@ -72,6 +75,34 @@ export async function getAlerts(supabase: SupabaseClient, settings: Settings): P
       detail: 'Log the films shown so they go on the Filmbank return.',
     });
   }
+  // Money: overdue invoices, issued-but-not-sent, and finished visits still to bill.
+  const [{ data: inv }, waiting] = await Promise.all([
+    supabase.from('invoices').select('id, home_id, number, status, due_date, sent_at, total_pence').in('status', ['issued']),
+    unbilled(supabase),
+  ]);
+  for (const i of (inv ?? []) as Pick<Invoice, 'id' | 'home_id' | 'number' | 'status' | 'due_date' | 'sent_at' | 'total_pence'>[]) {
+    const v = invoiceView(i, today);
+    if (v.view === 'overdue') {
+      out.push({
+        key: `od-${i.id}`, severity: v.daysOverdue > 14 ? 'urgent' : 'warning', href: `/invoices/${i.id}`,
+        title: `${i.number} overdue by ${v.daysOverdue} day${v.daysOverdue === 1 ? '' : 's'}`,
+        detail: `${home(i.home_id)?.name ?? ''}: ${fmtMoney(i.total_pence)} was due ${fmtDate(i.due_date)}.`,
+      });
+    }
+    if (!i.sent_at) {
+      out.push({ key: `ns-${i.id}`, severity: 'warning', href: `/invoices/${i.id}`, title: `${i.number} not sent yet`, detail: `${home(i.home_id)?.name ?? ''}: email it or mark it as sent.` });
+    }
+  }
+  const monthStart = `${today.slice(0, 8)}01`;
+  const toBill = [...waiting.values()].filter((u) => u.visits.some((x) => x.booking_date < monthStart) || u.recharges.length);
+  if (toBill.length) {
+    out.push({
+      key: 'to-bill', severity: 'info', href: '/invoices?view=to_bill',
+      title: `${toBill.length} home${toBill.length === 1 ? '' : 's'} to invoice`,
+      detail: 'Completed visits from earlier months, or licence recharges, not on an invoice yet.',
+    });
+  }
+
   const rank = { urgent: 0, warning: 1, info: 2 };
   return out.sort((a, b) => rank[a.severity] - rank[b.severity]);
 }

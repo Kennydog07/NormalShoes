@@ -1,7 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getStudios } from './data';
-import { addDays, licenceYearFor, todayLondon, weekdayMon0 } from './domain/dates';
+import { addDays, fmtDate, licenceYearFor, todayLondon, weekdayMon0 } from './domain/dates';
 
 /**
  * Realistic demo data, all flagged is_demo so "Clear demo data" removes exactly it.
@@ -14,6 +14,7 @@ export async function loadDemoData(supabase: SupabaseClient) {
     return r.data as T;
   };
   const D = { is_demo: true };
+  const D_LINE = { quantity: 1 };
   // Rows in one batch leave out different optional fields. Supabase would fill
   // those with NULL (breaking NOT NULL defaults such as is_billing), so ask it
   // to apply each column's default instead.
@@ -51,9 +52,9 @@ export async function loadDemoData(supabase: SupabaseClient) {
     { ...D, client_id: clientFor(downsview.id), status: 'sent', term_start: addDays(today, -5), term_end: addDays(today, 360), price_pence: 14900, payment_terms_days: 14, cancellation_terms: cancel, licence_variant: 'home', sent_on: addDays(today, -6) },
   ]));
 
-  // Licence years: cover the past fortnight of demo bookings as well as today.
+  // Licence years: cover the past six weeks of demo bookings as well as today.
   const year = licenceYearFor(today);
-  const start = addDays(today, -21) < year.start ? licenceYearFor(addDays(today, -21)).start : year.start;
+  const start = addDays(today, -45) < year.start ? licenceYearFor(addDays(today, -45)).start : year.start;
   t(await ins('licences', [
     { ...D, home_id: seaview.id, type: 'PVSL', holder_name: 'Seaview House', licence_number: 'PVSL-48213', start_date: start, expiry_date: year.end, group_size: 93, band_label: '1–249', cost_pence: 14667, copy_received_on: year.start, managed_by: 'home' },
     { ...D, home_id: laurels.id, type: 'PVSL', holder_name: 'The Laurels', licence_number: 'PVSL-50977', start_date: start, expiry_date: year.end, group_size: 60, band_label: '1–249', cost_pence: 14667, copy_received_on: addDays(year.start, 3), managed_by: 'normal_shoes', application_date: addDays(year.start, -14), amount_paid_pence: 17600, payment_reference: 'FB-INV-77120', recharge: 'at_cost' },
@@ -105,6 +106,9 @@ export async function loadDemoData(supabase: SupabaseClient) {
     if (wd === 3) bookings.push({ ...D, home_id: laurels.id, booking_date: d, arrival_time: '14:00', end_time: '17:00', type: 'paid', status: past ? 'completed' : 'confirmed', kit_id: kit, notes: 'Park at the rear; use the side door.' });
     if (wd === 2 && !past) bookings.push({ ...D, home_id: downsview.id, booking_date: d, arrival_time: '14:30', end_time: '17:00', type: 'paid', status: 'provisional', kit_id: kit });
   }
+  // Two older visits, already invoiced (one paid, one overdue) in the money demo below.
+  bookings.push({ ...D, home_id: laurels.id, booking_date: addDays(today, -42), arrival_time: '14:00', end_time: '17:00', type: 'paid', status: 'completed', kit_id: kit });
+  bookings.push({ ...D, home_id: seaview.id, booking_date: addDays(today, -35), arrival_time: '13:30', end_time: '16:30', type: 'paid', status: 'completed', kit_id: kit });
   bookings.push({ ...D, home_id: leadHomes[2].id, booking_date: nextWeekday(addDays(today, 7), 4), arrival_time: '14:00', end_time: '16:00', type: 'taster', status: 'provisional', kit_id: kit, notes: 'Free taster: bring the sample DVD list' });
   bookings.push({ ...D, home_id: seaview.id, booking_date: nextWeekday(addDays(today, -10), 4), arrival_time: '10:00', end_time: '12:00', type: 'paid', status: 'cancelled', cancelled_reason: 'Norovirus outbreak, home closed to visitors' });
   const made = t(await ins('bookings', bookings).select('id, home_id, booking_date, status')) as { id: string; home_id: string; booking_date: string; status: string }[];
@@ -138,6 +142,36 @@ export async function loadDemoData(supabase: SupabaseClient) {
       p_films: titles.map((x) => ({ film_id: film(x), format: x.startsWith('Paddington') ? 'bluray' : 'dvd' })),
     }));
   }
+
+  // --- Money: two issued invoices, mileage and a few receipts --------------
+  const byDate = (home: string, d: string) => made.find((b) => b.home_id === home && b.booking_date === d)!.id;
+  const laurelsOld = byDate(laurels.id, addDays(today, -42));
+  const seaviewOld = byDate(seaview.id, addDays(today, -35));
+  const [laurelsLicence] = t(await supabase.from('licences').select('id').eq('home_id', laurels.id)) as { id: string }[];
+  const invoices = t(await ins('invoices', [
+    { ...D, home_id: laurels.id, payment_terms_days: 14, period_label: null },
+    { ...D, home_id: seaview.id, payment_terms_days: 14, period_label: null },
+  ]).select('id, home_id')) as { id: string; home_id: string }[];
+  const invFor = (h: string) => invoices.find((i) => i.home_id === h)!.id;
+  t(await ins('invoice_lines', [
+    { ...D_LINE, invoice_id: invFor(laurels.id), kind: 'visit', booking_id: laurelsOld, description: `Film afternoon, ${fmtDate(addDays(today, -42))}`, unit_pence: 13900, position: 1 },
+    { ...D_LINE, invoice_id: invFor(laurels.id), kind: 'licence_recharge', licence_id: laurelsLicence.id, description: 'Public Video Screening Licence arranged on your behalf (PVSL-50977)', unit_pence: 17600, position: 2 },
+    { ...D_LINE, invoice_id: invFor(seaview.id), kind: 'visit', booking_id: seaviewOld, description: `Film afternoon, ${fmtDate(addDays(today, -35))}`, unit_pence: 14900, position: 1 },
+  ]));
+  t(await supabase.rpc('issue_invoice', { p_invoice: invFor(laurels.id), p_issue_date: addDays(today, -40) }));
+  t(await supabase.rpc('issue_invoice', { p_invoice: invFor(seaview.id), p_issue_date: addDays(today, -34) }));
+  const sentAt = (d: string) => `${d}T10:00:00Z`;
+  t(await supabase.from('invoices').update({ sent_at: sentAt(addDays(today, -40)), sent_to: 'margaret@laurels.example' }).eq('id', invFor(laurels.id)));
+  t(await supabase.from('invoices').update({ sent_at: sentAt(addDays(today, -34)), sent_to: 'accounts@coastalcare.example', status: 'paid', paid_on: addDays(today, -22), paid_method: 'bank_transfer' }).eq('id', invFor(seaview.id)));
+
+  // Mileage claimed for the two older visits; the recent ones are left to claim.
+  t(await ins('expenses', [
+    { ...D, spent_on: addDays(today, -42), category: 'mileage', miles: 18.5, amount_pence: 833, booking_id: laurelsOld, method: 'personal', description: `The Laurels visit, ${fmtDate(addDays(today, -42))} (18.5 miles round trip)` },
+    { ...D, spent_on: addDays(today, -35), category: 'mileage', miles: 46, amount_pence: 2070, booking_id: seaviewOld, method: 'personal', description: `Seaview House visit, ${fmtDate(addDays(today, -35))} (46 miles round trip)` },
+    { ...D, spent_on: addDays(today, -30), category: 'equipment', amount_pence: 1299, method: 'card', supplier: 'Argos', description: 'HDMI cable, 10 m' },
+    { ...D, spent_on: addDays(today, -20), category: 'films_media', amount_pence: 2398, method: 'card', supplier: 'HMV', description: 'Paddington and Paddington 2 on Blu-ray' },
+    { ...D, spent_on: addDays(today, -60), category: 'insurance', amount_pence: 18500, method: 'bank_transfer', supplier: 'Demo Insurance Ltd', description: 'Public liability insurance, 12 months' },
+  ]));
 }
 
 function nextWeekday(from: string, wd: number) {
@@ -147,6 +181,12 @@ function nextWeekday(from: string, wd: number) {
 }
 
 export async function clearDemoData(supabase: SupabaseClient) {
+  // Invoices first: they hold on to homes, bookings and licences. Demo invoices
+  // (and any raised for a demo home) may be deleted even once issued.
+  const r0 = await supabase.from('invoices').delete().eq('is_demo', true);
+  if (r0.error) throw new Error(r0.error.message);
+  const r00 = await supabase.from('expenses').delete().eq('is_demo', true);
+  if (r00.error) throw new Error(r00.error.message);
   // Homes cascade to contacts, leads, activities, clients (and their contracts), licences and bookings.
   const r1 = await supabase.from('homes').delete().eq('is_demo', true);
   if (r1.error) throw new Error(r1.error.message);

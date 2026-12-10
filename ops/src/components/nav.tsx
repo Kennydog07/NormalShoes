@@ -10,6 +10,8 @@ const items = [
   { href: '/clients', label: 'Clients', icon: '⌂', mobile: true },
   { href: '/licences', label: 'Licences', icon: '✓', mobile: false },
   { href: '/films', label: 'Films', icon: '▶', mobile: false },
+  { href: '/invoices', label: 'Invoices', icon: '£', mobile: false },
+  { href: '/expenses', label: 'Expenses', icon: '⇣', mobile: false },
   { href: '/settings', label: 'Settings', icon: '⚙', mobile: false },
 ];
 
@@ -64,14 +66,28 @@ export function BottomNav() {
 }
 
 export function MobileTopBar({ businessName }: { businessName: string }) {
+  const path = usePathname();
+  const more = items.filter((i) => !i.mobile);
   return (
-    <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 py-3 backdrop-blur md:hidden">
+    <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 py-2 backdrop-blur md:hidden">
       <span className="font-bold">{businessName}</span>
-      <div className="flex gap-4 text-sm">
-        <Link href="/films" className="text-stone-600">Films</Link>
-        <Link href="/licences" className="text-stone-600">Licences</Link>
-        <Link href="/settings" className="text-stone-600">Settings</Link>
-      </div>
+      {/* key={path} closes the menu after navigating */}
+      <details key={path} className="relative">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg px-3 text-sm font-semibold text-stone-700 [&::-webkit-details-marker]:hidden">
+          More <span aria-hidden>▾</span>
+        </summary>
+        <nav aria-label="More" className="absolute right-0 mt-1 w-52 overflow-hidden rounded-xl border border-stone-200 bg-white py-1 shadow-lg">
+          {more.map((i) => (
+            <Link key={i.href} href={i.href} aria-current={isActive(path, i.href) ? 'page' : undefined}
+              className={`flex min-h-11 items-center gap-3 px-4 text-sm ${isActive(path, i.href) ? 'bg-brand-50 font-semibold text-brand-700' : 'text-stone-700'}`}>
+              <span aria-hidden className="w-4 text-center">{i.icon}</span>{i.label}
+            </Link>
+          ))}
+          <form action="/auth/signout" method="post" className="border-t border-stone-100">
+            <button className="flex min-h-11 w-full items-center px-4 text-left text-sm text-stone-500">Sign out</button>
+          </form>
+        </nav>
+      </details>
     </header>
   );
 }

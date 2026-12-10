@@ -1,4 +1,4 @@
-# Testing Phases 1 and 2
+# Testing Phases 1 to 3
 
 About 15 minutes to set up, then about 30 minutes to work through. Use a laptop **and** a phone. Note anything that's wrong, confusing or slow, along with the screen it was on.
 
@@ -108,6 +108,41 @@ First, upgrading from Phase 1: in Supabase → **SQL editor**, run `supabase/pha
 
 ### O. Client view
 - [ ] Client → **Visits** tab: logged visits with films and audience, and "Films shown here" with counts and last dates.
+
+## Phase 3: invoices and expenses
+
+Run `supabase/phase3.sql` in Supabase first (once). Then **Clear demo data** and **Load demo data** again, so the demo includes invoices and expenses.
+
+### P. Invoices from the demo
+- [ ] **Invoices**: Outstanding shows **DEMO-0001** for The Laurels as **Overdue** (a visit plus the licence recharge, £315.00). **DEMO-0002** for Seaview House shows as **Paid**.
+- [ ] **To bill**: Seaview House and The Laurels list their recent completed visits. Downsview Court's visits and the free taster are not listed.
+- [ ] Today shows alerts for the overdue invoice and for homes to invoice.
+
+### Q. Draft → issue → send → paid (laptop)
+- [ ] To bill → The Laurels → **Create draft**. Expect: one line per visit at £139.00. The licence recharge is not added again (it's on DEMO-0001).
+- [ ] **+ Add another item**, e.g. "Christmas special", qty 1, £50. Edit a line's price, then remove a line. The total follows each change.
+- [ ] **Preview PDF**: it says "DRAFT – not yet issued", shows "No VAT is charged", and has your bank details from Settings.
+- [ ] **Issue invoice** with today's date. Expect: it becomes **DEMO-0003** (demo homes use the demo series), due in 14 days, and the lines can no longer be edited.
+- [ ] If SMTP is set up: **Email the invoice** to yourself. The email arrives with the PDF and a copy is in the Normal Shoes inbox. Otherwise **Download PDF**, then **Mark as sent**.
+- [ ] **Record payment**, then **Undo payment**, then record it again.
+- [ ] On another issued invoice, **Void** it with a reason. Expect: its visits are back under To bill.
+
+### R. A real invoice number (test project only)
+- [ ] **Skip this on Callum's live data**: an issued number is used for good, and a home with invoices can't be deleted. On a spare Supabase project, add a real (non-demo) client with a completed visit, create a draft, **delete** it, then create another and issue it. Expect: **INV-0001**, with no gap. (The database tests check the same thing automatically.)
+
+### S. Licence recharge
+- [ ] On The Laurels, open a draft (create one if needed). Then add a new Normal Shoes-managed licence with an amount paid and "recharge at cost". Expect: "The recharge has been added to the open draft invoice".
+
+### T. Expenses (phone)
+- [ ] **More → Expenses** (or **+ Expense** on Today). Add one with **Receipt → take a photo**. Expect: it saves, and **View receipt** opens the photo.
+- [ ] Add one with no receipt. Expect: a "No receipt" tag.
+- [ ] Turn on Airplane mode, fill in an expense and save. Expect: an error saying nothing was lost. Turn signal back on and save again (choose the photo again).
+- [ ] **Mileage** tab: the recent demo visits are listed with 45p/mile amounts. **Claim** one, then **Claim all**. They move into the expenses list.
+- [ ] **Licence payments** tab: The Laurels' £176.00 payment to Filmbank. **Record** it; it appears under "Normal Shoes – licence".
+- [ ] The category totals and the **tax year** switch (2026-27, 2025-26…) add up.
+
+### U. Tidy up
+- [ ] **Clear demo data**. Expect: all DEMO invoices and demo expenses are gone; your own records stay.
 
 ## Reporting back
 

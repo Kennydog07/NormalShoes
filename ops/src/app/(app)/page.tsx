@@ -43,9 +43,12 @@ export default async function Dashboard() {
           <p className="text-sm text-stone-500">{fmtDateLong(today)}</p>
           <h1 className="text-2xl font-bold tracking-tight">Today</h1>
         </div>
-        <div className="hidden gap-2 md:flex">
+        <div className="flex gap-2">
+          <LinkButton href="/expenses" variant="secondary">+ Expense</LinkButton>
+          <span className="hidden gap-2 md:flex">
           <LinkButton href="/leads/new" variant="secondary">+ Lead</LinkButton>
           <LinkButton href="/bookings/new">+ Booking</LinkButton>
+          </span>
         </div>
       </div>
 

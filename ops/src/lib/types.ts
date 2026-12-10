@@ -246,3 +246,59 @@ export interface VisitFilm {
 }
 
 export const filmLabel = (f: Pick<Film, 'title' | 'year'>) => (f.year ? `${f.title} (${f.year})` : f.title);
+
+// ---------------------------------------------------------------------------
+// Phase 3: invoices and expenses
+// ---------------------------------------------------------------------------
+export interface Invoice {
+  id: string;
+  home_id: string;
+  number: string | null;
+  status: 'draft' | 'issued' | 'paid' | 'void';
+  issue_date: ISODate | null;
+  due_date: ISODate | null;
+  payment_terms_days: number;
+  period_label: string | null;
+  bill_to_name: string | null;
+  bill_to_email: string | null;
+  bill_to_address: string | null;
+  notes: string | null;
+  sent_at: string | null;
+  sent_to: string | null;
+  paid_on: ISODate | null;
+  paid_method: string | null;
+  voided_at: string | null;
+  void_reason: string | null;
+  total_pence: number;
+  is_demo: boolean;
+  created_at: string;
+}
+
+export interface InvoiceLine {
+  id: string;
+  invoice_id: string;
+  kind: 'visit' | 'licence_recharge' | 'other';
+  booking_id: string | null;
+  licence_id: string | null;
+  description: string;
+  quantity: number;
+  unit_pence: number;
+  amount_pence: number;
+  position: number;
+}
+
+export interface Expense {
+  id: string;
+  spent_on: ISODate;
+  category: string;
+  description: string;
+  supplier: string | null;
+  amount_pence: number;
+  method: string | null;
+  receipt_path: string | null;
+  booking_id: string | null;
+  licence_id: string | null;
+  miles: number | null;
+  notes: string | null;
+  is_demo: boolean;
+}

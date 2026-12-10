@@ -3,6 +3,7 @@
 import { fail, ok, type ActionResult } from '@/lib/actions';
 import { bool, date, int, pence, reqDate, reqStr, str } from '@/lib/form';
 import { uploadDocument } from '@/lib/files';
+import { addPendingRecharges } from '@/lib/invoicing';
 import { check, run } from '@/lib/safe-action';
 import { todayLondon } from '@/lib/domain/dates';
 import type { RechargeMode } from '@/lib/types';
@@ -40,7 +41,9 @@ export async function saveLicence(id: string | null, fd: FormData): Promise<Acti
     if (path) {
       check(await supabase.from('licences').update({ copy_file_path: path, copy_received_on: row.copy_received_on ?? todayLondon() }).eq('id', licenceId as string));
     }
-    return ok(`/licences/${licenceId}`, id ? 'Saved.' : undefined);
+    // A recharge for a licence Normal Shoes paid for joins the home's open draft invoice, if there is one.
+    const added = managed_by === 'normal_shoes' && recharge !== 'none' ? await addPendingRecharges(supabase, home_id) : 0;
+    return ok(`/licences/${licenceId}`, added ? 'Saved. The recharge has been added to the open draft invoice.' : id ? 'Saved.' : undefined);
   });
 }
 

@@ -39,6 +39,12 @@ describe.skipIf(!url)('demo data against the real schema', () => {
     expect(await count(`select count(*) n from visit_films`)).toBeGreaterThanOrEqual(3);
     // The most recent past visit is deliberately left unlogged.
     expect(await count(`select count(*) n from bookings b where is_demo and status = 'completed' and not exists (select 1 from visits v where v.booking_id = b.id)`)).toBe(1);
+    // Money: one overdue (with the licence recharge) and one paid, numbered in the demo series.
+    expect((await pg.query(`select string_agg(number || ':' || status, ',' order by number) s from invoices`)).rows[0].s).toBe('DEMO-0001:issued,DEMO-0002:paid');
+    expect(await count(`select count(*) n from invoice_counter where last_number > 0`)).toBe(0);
+    expect(await count(`select count(*) n from licences where recharged_at is not null`)).toBe(1);
+    expect(await count(`select total_pence n from invoices where number = 'DEMO-0001'`)).toBe(13900 + 17600);
+    expect(await count(`select count(*) n from expenses where is_demo`)).toBe(5);
   });
 
   it('Downsview Court bookings cannot be confirmed (contract unsigned, no licence copy)', async () => {
@@ -55,5 +61,7 @@ describe.skipIf(!url)('demo data against the real schema', () => {
     expect(await count(`select count(*) n from films where is_demo`)).toBe(0);
     expect(await count(`select count(*) n from visits`)).toBe(0);
     expect(await count(`select count(*) n from studios`)).toBe(14); // studios are Callum's, not demo
+    expect(await count(`select count(*) n from invoices`)).toBe(0);
+    expect(await count(`select count(*) n from expenses`)).toBe(0);
   });
 });

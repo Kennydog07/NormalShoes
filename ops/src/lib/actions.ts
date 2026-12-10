@@ -27,6 +27,14 @@ export function friendlyDbError(e: { message?: string; code?: string } | null | 
   if (msg.includes('studios_owner_name')) return 'There is already a studio with that name.';
   if (msg.includes('visit_films') && msg.includes('foreign key')) return 'This film has been shown at a visit, so it stays in the library (the Filmbank return needs it).';
   if (msg.includes('films_studio_id_fkey')) return 'Films in the library use this studio, so it can’t be deleted. Mark it as not on the PVSL list instead.';
+  if (msg.includes('expenses_one_mileage_per_visit')) return 'The mileage for that visit is already in your expenses.';
+  if (msg.includes('expenses_one_per_licence')) return 'That licence payment is already in your expenses.';
+  if (msg.includes('mileage_has_miles')) return 'Enter the miles for a mileage claim.';
+  if (msg.includes('void_has_reason')) return 'Say why the invoice is being voided.';
+  if (msg.includes('paid_has_date')) return 'Enter the date it was paid.';
+  if (msg.includes('invoice_lines_booking_id_fkey')) return 'This visit is on an invoice, so it can’t be deleted. Void the invoice first.';
+  if (msg.includes('invoice_lines_licence_id_fkey')) return 'This licence has been recharged on an invoice, so it can’t be deleted. Void the invoice first.';
+  if (msg.includes('invoices_home_id_fkey')) return 'This home has invoices, so it can’t be deleted. Mark the client as ended instead.';
   if (msg.includes('term_order')) return 'The contract end date must be after its start date.';
   return msg;
 }

@@ -2,8 +2,12 @@
 
 Private business app for Normal Shoes' big-screen film afternoons in care homes. It lives in the `ops/` folder of the Normal Shoes website repository and is deployed as its **own** Netlify site. The public website's `netlify.toml` returns 404 for `/ops/*`, so this code is never served from the public site. It has one user (Callum). It works on a phone at visits (quick actions, big buttons) and on a laptop for admin (tables, kanban, PDFs).
 
-**Phase 1 (this version):** sign-in, leads pipeline, clients and contacts, booking agreements (PDF), licences (including Normal Shoes-managed PVSLs), bookings and calendar, and the booking rule.
-Later phases add: the visit log and films with the Filmbank quarterly return (2), invoices and expenses (3), equipment/PAT/insurance/DBS and the compliance pack (4), and reports and exports (5).
+**Built so far:**
+- **Phase 1:** sign-in, leads pipeline, clients and contacts, booking agreements (PDF), licences (including Normal Shoes-managed PVSLs), bookings and calendar, and the booking rule.
+- **Phase 2:** the visit log (works with no signal), the film library and studios, and the Filmbank quarterly return (CSV and PDF).
+- **Phase 3:** invoices (draft → issued → paid, PDF, email or mark as sent), licence recharges, expenses with receipt photos, and mileage at the HMRC rates.
+
+Still to come: equipment/PAT/insurance/DBS and the compliance pack (4), and reports, settings and exports (5).
 
 ## Stack
 
@@ -26,6 +30,11 @@ UK formats throughout: £ (stored as integer pence), DD/MM/YYYY, and "today" in 
 | No double-booking: Callum can only be at one visit at a time, so no overlapping live bookings on any kit | form error | exclusion constraint `no_double_booking` |
 | A visit can only be **logged** against a **confirmed** booking (so the screening was covered), on or after the day. Logging it completes the booking, and a logged booking can't be cancelled, moved or un-confirmed | `bookings/[id]/visit` page | triggers `enforce_visit_rule`, `protect_logged_booking` |
 | A film that has been shown can't be deleted (the Filmbank return needs it) | button hidden | foreign key `visit_films.film_id` (restrict) |
+| Invoices are numbered **INV-0001** onwards, only when issued, with no gaps and no repeats. Deleting a draft never uses up a number. Demo invoices use a separate DEMO-0001 series | `invoices/[id]` Issue button | RPC `issue_invoice` with a locked per-owner `invoice_counter` |
+| An issued invoice can't be edited or deleted, only voided (the number stays used). Moves allowed: issued → paid ⇄ issued, and issued/paid → void | buttons shown per status | trigger `guard_invoice` |
+| A visit or a licence recharge can only be on one live invoice. Only completed visits at that home can be billed, and free tasters never are. An invoiced booking can't be cancelled or moved. Voiding frees its lines to be billed again | "To bill" list | triggers `check_invoice_line`, `protect_invoiced_booking` |
+| Not VAT registered: invoices show "No VAT is charged" and carry no VAT line | invoice PDF | |
+| Mileage at 45p a mile for the first 10,000 business miles in the UK tax year (6 April to 5 April), then 25p. Rates are in Settings | `src/lib/domain/invoicing.ts` (`priceMileage`) | one claim per visit (`expenses_one_mileage_per_visit`) |
 | Only Callum can read or write anything | | RLS on every table: `owner_id = auth.uid()`; storage limited to his own folder |
 | Nothing public | every route needs sign-in (`src/proxy.ts`); `noindex` headers and `robots.txt` | private bucket; files only via 60-second signed URLs |
 
@@ -35,7 +44,7 @@ Bookings and licences belong to the **home**, not the client record. A free tast
 
 1. Create a project at supabase.com and choose the **London (eu-west-2)** region.
 2. Apply the migrations in `supabase/migrations/`, in filename order. Use either:
-   - the **SQL editor**: paste `supabase/setup.sql` (all migrations in one file) and run it. **Upgrading a Phase 1 project?** Run `supabase/phase2.sql` instead, once; or
+   - the **SQL editor**: paste `supabase/setup.sql` (all migrations in one file) and run it. **Upgrading an existing project?** Run only the upgrades you haven't run yet, once each, in order: `supabase/phase2.sql`, then `supabase/phase3.sql`; or
    - the CLI (installed as a dev dependency):
      ```bash
      npx supabase login
@@ -61,6 +70,20 @@ Copy `.env.example` to `.env.local` and fill in both values from **Project Setti
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `anon` public key. It's safe in the browser because RLS limits it to the signed-in user's own rows |
 
 The service-role key is **not** used and must never be added to the app.
+
+### Email (optional, for sending invoices)
+
+Invoices are emailed from the Normal Shoes mailbox over SMTP, so any provider works. Set these in **Netlify → Site configuration → Environment variables** (and in `.env.local` to test locally). **Never** put them in the database or in the code.
+
+| Variable | Example |
+|---|---|
+| `SMTP_HOST` | `smtp.gmail.com` (Google Workspace), `smtp.office365.com` (Microsoft 365), or your provider's server |
+| `SMTP_PORT` | `465` (SSL) or `587` (STARTTLS) |
+| `SMTP_USER` | the mailbox login, e.g. `hello@normalshoes.co.uk` |
+| `SMTP_PASS` | an **app password** for that mailbox, not the normal password |
+| `SMTP_FROM` | `Normal Shoes <hello@normalshoes.co.uk>` |
+
+Each email attaches the PDF, goes to the home's billing contact, and BCCs the mailbox, so a copy shows up in its own inbox. Every attempt is logged on the invoice. Without these variables the app still works: issue the invoice, download the PDF, send it yourself, then press **Mark as sent**.
 
 ## 3. Run locally
 
@@ -88,7 +111,7 @@ Open http://localhost:3000, sign in, then go to **Settings → Load demo data** 
 
 ## Tests
 
-For a hands-on walkthrough of every Phase 1 and 2 feature on phone and laptop, see [TESTING.md](TESTING.md).
+For a hands-on walkthrough of every Phase 1 to 3 feature on phone and laptop, see [TESTING.md](TESTING.md).
 
 
 ```bash
@@ -104,6 +127,7 @@ Unit tests cover:
 - the contract clause swap
 - rendering the contract PDF
 - Filmbank quarters (calendar and licence-year, including the Nov–Jan wrap), return rows and their warnings, CSV escaping
+- invoicing: overdue status, due dates, which visits are billable, line totals, recharge lines, the invoice email text, mileage across the 10,000-mile threshold and tax years, expense totals
 
 ```bash
 npm run test:db
@@ -114,7 +138,8 @@ Spins up a throwaway local Postgres (needs Postgres 15+ binaries; set `PG_BIN` i
 - lead conversion
 - RLS (another user and anonymous visitors see nothing)
 - the visit log: only confirmed, past bookings; safety note required; resending a queued visit updates it rather than duplicating it; new films are matched by title and year; logged bookings are pinned; shown films can't be deleted; RLS on visits, films and studios
-- that the demo data (including films and logged visits) loads and clears without breaking any constraint
+- invoices: totals kept in step, nothing billed twice, issuing only through `issue_invoice`, gap-free numbering per user, issued invoices locked, allowed status moves, voiding freeing recharges, one mileage claim per visit, RLS
+- that the demo data (including films, logged visits, invoices and expenses) loads and clears without breaking any constraint, and without using up a real invoice number
 
 ```bash
 npm run lint

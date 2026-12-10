@@ -1,5 +1,5 @@
 // A tiny Supabase-shaped adapter over node-postgres, just enough for the demo
-// loader (insert/select/delete/eq). Each query runs as the "authenticated" role
+// loader (insert/select/update/delete/eq). Each query runs as the "authenticated" role
 // with a test user id, so RLS, triggers and constraints all apply exactly as
 // they would in Supabase. Test-only.
 import pg_ from 'pg';
@@ -13,7 +13,8 @@ type Res = { data: unknown; error: { message: string } | null; count?: number | 
 export function fakeSupabase(pg: Client) {
   return {
     from(table: string) {
-      let op: 'insert' | 'delete' | 'select' = 'select';
+      let op: 'insert' | 'delete' | 'select' | 'update' = 'select';
+      let patch: Record<string, unknown> = {};
       let rows: Record<string, unknown>[] = [];
       let defaultToNull = true;
       let returning = '';
@@ -25,6 +26,7 @@ export function fakeSupabase(pg: Client) {
           op = 'insert'; rows = Array.isArray(r) ? r : [r]; defaultToNull = opts?.defaultToNull ?? true; return b;
         },
         delete() { op = 'delete'; return b; },
+        update(p: Record<string, unknown>) { op = 'update'; patch = p; return b; },
         select(cols = '*') { if (op === 'insert') returning = cols; return b; },
         eq(col: string, val: unknown) { where.push([col, val]); return b; },
         in(col: string, vals: unknown[]) { inList.push([col, vals]); return b; },
@@ -48,10 +50,12 @@ export function fakeSupabase(pg: Client) {
             }
             return { data: returning ? out : null, error: null };
           }
-          const params: unknown[] = where.map(([, v]) => v);
-          const conds = where.map(([c], i) => `${c} = $${i + 1}`);
+          const sets = op === 'update' ? Object.keys(patch) : [];
+          const params: unknown[] = [...sets.map((k) => patch[k]), ...where.map(([, v]) => v)];
+          const conds = where.map(([c], i) => `${c} = $${sets.length + i + 1}`);
           for (const [c, vals] of inList) { params.push(vals); conds.push(`${c} = any($${params.length})`); }
           const w = conds.length ? ` where ${conds.join(' and ')}` : '';
+          if (op === 'update') { await pg.query(`update ${table} set ${sets.map((k, i) => `${k} = $${i + 1}`).join(', ')}${w}`, params); return { data: null, error: null }; }
           if (op === 'delete') { await pg.query(`delete from ${table}${w}`, params); return { data: null, error: null }; }
           const r = await pg.query(`select * from ${table}${w}${orderBy}`, params);
           return { data: r.rows, error: null, count: r.rowCount };
