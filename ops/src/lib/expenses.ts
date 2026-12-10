@@ -15,20 +15,20 @@ export async function claimedMiles(supabase: SupabaseClient): Promise<Record<str
   return out;
 }
 
-export interface UnclaimedTrip { booking_id: string; date: ISODate; miles: number; home: string }
+export interface UnclaimedTrip { booking_id: string; date: ISODate; miles: number; home: string; is_demo: boolean }
 
 /** Logged visits with miles that haven't been claimed as mileage yet. */
 export async function unclaimedTrips(supabase: SupabaseClient): Promise<UnclaimedTrip[]> {
   const [{ data: v, error }, { data: claimed, error: ce }] = await Promise.all([
-    supabase.from('visits').select('booking_id, miles, bookings!inner(booking_date, homes(name))').not('miles', 'is', null).gt('miles', 0),
+    supabase.from('visits').select('booking_id, miles, bookings!inner(booking_date, is_demo, homes(name))').not('miles', 'is', null).gt('miles', 0),
     supabase.from('expenses').select('booking_id').eq('category', 'mileage').not('booking_id', 'is', null),
   ]);
   if (error) throw new Error(error.message);
   if (ce) throw new Error(ce.message);
   const done = new Set((claimed ?? []).map((r) => r.booking_id as string));
-  return ((v ?? []) as unknown as { booking_id: string; miles: number | string; bookings: Pick<Booking, 'booking_date'> & { homes: Pick<Home, 'name'> | null } }[])
+  return ((v ?? []) as unknown as { booking_id: string; miles: number | string; bookings: Pick<Booking, 'booking_date'> & { is_demo: boolean } & { homes: Pick<Home, 'name'> | null } }[])
     .filter((r) => !done.has(r.booking_id))
-    .map((r) => ({ booking_id: r.booking_id, date: r.bookings.booking_date, miles: Number(r.miles), home: r.bookings.homes?.name ?? 'Visit' }))
+    .map((r) => ({ booking_id: r.booking_id, date: r.bookings.booking_date, miles: Number(r.miles), home: r.bookings.homes?.name ?? 'Visit', is_demo: Boolean(r.bookings.is_demo) }))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
 

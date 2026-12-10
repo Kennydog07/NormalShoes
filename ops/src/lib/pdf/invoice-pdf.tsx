@@ -5,9 +5,9 @@ import { fmtMoney } from '../domain/money';
 const s = StyleSheet.create({
   page: { paddingTop: 44, paddingHorizontal: 48, paddingBottom: 56, fontSize: 10, fontFamily: 'Helvetica', lineHeight: 1.4, color: '#1c2321' },
   top: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 26 },
-  brand: { fontSize: 18, fontFamily: 'Helvetica-Bold', color: '#17655c' },
+  brand: { fontSize: 18, lineHeight: 1.2, marginBottom: 4, fontFamily: 'Helvetica-Bold', color: '#17655c' },
   muted: { color: '#57534e' },
-  title: { fontSize: 22, fontFamily: 'Helvetica-Bold', textAlign: 'right' },
+  title: { fontSize: 22, lineHeight: 1.2, marginBottom: 2, fontFamily: 'Helvetica-Bold', textAlign: 'right' },
   draft: { fontSize: 11, color: '#b45309', textAlign: 'right', fontFamily: 'Helvetica-Bold' },
   meta: { flexDirection: 'row', gap: 24, marginBottom: 22 },
   box: { flex: 1 },

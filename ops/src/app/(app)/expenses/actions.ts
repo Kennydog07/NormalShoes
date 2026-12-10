@@ -79,8 +79,10 @@ export async function claimMileage(bookingIds: string[] | null): Promise<ActionR
     const s = await getSettings(supabase);
     const priced = priceMileage(trips, await claimedMiles(supabase), s.mileage_rate_pence, s.mileage_rate_after_10k_pence);
     const home = new Map(trips.map((t) => [t.booking_id, t.home]));
+    const demo = new Set(trips.filter((t) => t.is_demo).map((t) => t.booking_id));
+    // A claim for a demo visit is demo data too, so clearing the demo removes it.
     check(await supabase.from('expenses').insert(priced.map((p) => ({
-      spent_on: p.date, category: 'mileage', miles: p.miles, amount_pence: p.amount_pence, booking_id: p.booking_id, method: 'personal',
+      spent_on: p.date, category: 'mileage', miles: p.miles, amount_pence: p.amount_pence, booking_id: p.booking_id, method: 'personal', is_demo: demo.has(p.booking_id),
       description: `${home.get(p.booking_id)} visit, ${fmtDate(p.date)} (${p.miles} miles round trip)`,
     })), { defaultToNull: false }));
     const total = priced.reduce((x, p) => x + p.amount_pence, 0);
@@ -94,7 +96,7 @@ export async function recordLicencePayment(licenceId: string): Promise<ActionRes
     const l = (await unrecordedLicencePayments(supabase)).find((x) => x.id === licenceId);
     if (!l) throw new FormError('That licence payment is already recorded.');
     check(await supabase.from('expenses').insert({
-      spent_on: l.application_date ?? l.start_date, category: 'licence', licence_id: l.id, amount_pence: l.amount_paid_pence, supplier: 'Filmbank',
+      spent_on: l.application_date ?? l.start_date, category: 'licence', licence_id: l.id, amount_pence: l.amount_paid_pence, supplier: 'Filmbank', is_demo: Boolean((l as { is_demo?: boolean }).is_demo),
       method: 'bank_transfer', description: `PVSL for ${l.homes?.name ?? 'care home'}${l.licence_number ? ` (${l.licence_number})` : ''}, ${fmtDate(l.start_date)} – ${fmtDate(l.expiry_date)}`,
       notes: l.payment_reference ? `Payment reference ${l.payment_reference}` : null,
     }));
