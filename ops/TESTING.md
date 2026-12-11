@@ -171,6 +171,27 @@ Run `supabase/phase4.sql` in Supabase first (once). Then **Clear demo data** and
 ### Y. Tidy up
 - [ ] **Clear demo data**. Expect: the demo equipment, PAT tests, policies and DBS check are gone; anything you added yourself stays.
 
+## Phase 5: reports, settings and exports
+
+No SQL to run. **Load demo data** first, so the reports have something to show.
+
+### Z1. Reports
+- [ ] **More → Reports → Profit and loss**: this tax year's months, with income, expenses and profit, a chart, and a yellow "Includes demo data" banner.
+- [ ] Switch between **Cash basis** and **Invoiced**. Expect: unpaid demo invoices count only under Invoiced.
+- [ ] **Download P&L (CSV)** and **Every transaction (CSV)**; open both in Excel. Expect: £ signs and amounts read correctly, with the SA103 summary at the bottom of the P&L.
+- [ ] Hover a chart column to see its amount. Open **Show the numbers** under a chart.
+- [ ] **Visits** tab: visits by month and by home. **Licences** tab: counts by status and manager, costs, and the CSV.
+
+### Z2. Today (desktop)
+- [ ] Under the usual cards: **This month**, **Tax year so far**, **Clients**, and the two 12-month charts. On a phone none of this shows.
+
+### Z3. Settings
+- [ ] **Logo**: upload a PNG. Expect: it shows in Settings, then at the top of an invoice PDF, a booking agreement and a compliance pack. **Remove logo**: PDFs show the name again.
+- [ ] **Download all data (.zip)**: unzip it. Expect: one CSV per table and a README.txt with row counts.
+
+### Z4. Tidy up
+- [ ] **Clear demo data**. Expect: Reports show only your own figures and the banner goes.
+
 ## Reporting back
 
 For each problem, say which scenario it was, what you expected and what happened. A screenshot helps.

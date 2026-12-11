@@ -163,3 +163,9 @@ export function addMinutesToTime(t: string, mins: number): string {
   const total = Math.min(h * 60 + m + mins, 23 * 60 + 59);
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
+
+/** "Apr", or "Apr 27" when the year needs saying. */
+export function fmtMonthShort(d: ISODate, withYear = false): string {
+  const { y, m } = parts(d);
+  return withYear ? `${MONTHS[m - 1].slice(0, 3)} ${String(y % 100).padStart(2, '0')}` : MONTHS[m - 1].slice(0, 3);
+}

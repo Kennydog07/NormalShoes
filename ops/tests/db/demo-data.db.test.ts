@@ -58,6 +58,20 @@ describe.skipIf(!url)('demo data against the real schema', () => {
     await expect(pg.query(`update bookings set status = 'confirmed' where id = $1`, [r.rows[0].id])).rejects.toThrow(/No signed contract.*Licence copy not on file/);
   });
 
+  it('the backup zip has every table, with every row', async () => {
+    const { buildBackup, BACKUP_TABLES } = await import('@/lib/backup');
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const { zip, counts } = await buildBackup(sb(), new Date('2026-12-11T12:00:00Z'));
+    const files = unzipSync(zip);
+    expect(Object.keys(files).sort()).toEqual([...BACKUP_TABLES.map((t) => `${t}.csv`), 'README.txt'].sort());
+    expect(counts.homes).toBe(await count(`select count(*) n from homes`));
+    expect(counts.invoices).toBe(await count(`select count(*) n from invoices`));
+    const homes = strFromU8(files['homes.csv']).replace(/^\uFEFF/, '').trim().split('\r\n');
+    expect(homes[0].split(',')).toContain('contact_route');
+    expect(homes).toHaveLength(counts.homes + 1);
+    expect(strFromU8(files['README.txt'])).toContain(`homes: ${counts.homes}`);
+  });
+
   it('clearing removes only demo records', async () => {
     await clearDemoData(sb());
     expect(await count(`select count(*) n from homes where is_demo`)).toBe(0);

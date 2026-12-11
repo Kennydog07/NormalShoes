@@ -164,6 +164,7 @@ export interface Booking {
 }
 
 export interface Settings {
+  logo_path: string | null;
   owner_id: string;
   business_name: string;
   business_address: string | null;

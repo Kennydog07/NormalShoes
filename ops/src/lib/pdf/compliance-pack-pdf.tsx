@@ -1,4 +1,4 @@
-import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { Document, Page, StyleSheet, Text, View, Image } from '@react-pdf/renderer';
 import { fmtDate } from '../domain/dates';
 
 const s = StyleSheet.create({
@@ -18,7 +18,7 @@ const s = StyleSheet.create({
 });
 
 export interface PackInput {
-  business: { name: string; address: string | null; email: string | null; phone: string | null };
+  business: { name: string; address: string | null; email: string | null; phone: string | null; logo?: { data: Buffer; format: 'png' | 'jpg' } | null };
   preparedOn: string;
   home: { name: string; address: string } | null;
   insurance: { kind: string; insurer: string; policyNumber: string | null; cover: string; start: string; end: string }[];
@@ -37,6 +37,7 @@ export function CompliancePackPdf({ p }: { p: PackInput }) {
   return (
     <Document title={`Compliance pack${p.home ? ` – ${p.home.name}` : ''}`} author={p.business.name}>
       <Page size="A4" style={s.page}>
+        {p.business.logo ? <Image src={p.business.logo} style={{ height: 40, maxWidth: 170, objectFit: 'contain', objectPosition: 'left', marginBottom: 6 }} /> : null}
         <Text style={s.brand}>{p.business.name}</Text>
         <Text style={s.h1}>Compliance pack</Text>
         <Text style={s.muted}>{p.home ? `Prepared for ${p.home.name}, ` : ''}{fmtDate(p.preparedOn)}</Text>

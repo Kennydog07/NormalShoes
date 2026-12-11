@@ -1,4 +1,4 @@
-import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import { contractSections, type ContractInput } from '../domain/contract';
 import { fmtDate, todayLondon } from '../domain/dates';
 
@@ -20,6 +20,7 @@ export function ContractPdf({ c, reference }: { c: ContractInput; reference: str
   return (
     <Document title={`Booking agreement – ${c.homeName}`} author={c.businessName}>
       <Page size="A4" style={s.page}>
+        {c.logo ? <Image src={c.logo} style={{ height: 40, maxWidth: 170, objectFit: 'contain', objectPosition: 'left', marginBottom: 8 }} /> : null}
         <Text style={s.brand}>{c.businessName}</Text>
         <Text style={s.title}>Film Afternoon Booking Agreement</Text>
         <View style={s.parties}>

@@ -15,6 +15,7 @@ const items = [
   { href: '/expenses', label: 'Expenses', icon: '⇣', mobile: false },
   { href: '/equipment', label: 'Equipment', icon: '⚡', mobile: false },
   { href: '/compliance', label: 'Compliance', icon: '☑', mobile: false },
+  { href: '/reports', label: 'Reports', icon: '▤', mobile: false },
   { href: '/settings', label: 'Settings', icon: '⚙', mobile: false },
 ];
 

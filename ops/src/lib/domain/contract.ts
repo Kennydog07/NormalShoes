@@ -26,6 +26,7 @@ export function rechargeTermsText(mode: 'none' | 'at_cost' | 'fixed_fee', feePen
 export interface ContractInput {
   businessName: string;
   businessAddress?: string | null;
+  logo?: { data: Buffer; format: 'png' | 'jpg' } | null;
   homeName: string;
   homeAddress: string;
   termStart: ISODate;

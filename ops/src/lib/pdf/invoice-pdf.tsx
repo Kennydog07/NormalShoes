@@ -1,4 +1,4 @@
-import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import { fmtDate } from '../domain/dates';
 import { fmtMoney } from '../domain/money';
 
@@ -25,7 +25,7 @@ const s = StyleSheet.create({
 });
 
 export interface InvoicePdfInput {
-  business: { name: string; address: string | null; email: string | null; phone: string | null };
+  business: { name: string; address: string | null; email: string | null; phone: string | null; logo?: { data: Buffer; format: 'png' | 'jpg' } | null };
   bank: { name: string | null; accountName: string | null; sortCode: string | null; accountNumber: string | null };
   number: string | null;          // null while a draft
   issueDate: string | null;
@@ -46,6 +46,7 @@ export function InvoicePdf({ i }: { i: InvoicePdfInput }) {
       <Page size="A4" style={s.page}>
         <View style={s.top}>
           <View>
+            {i.business.logo ? <Image src={i.business.logo} style={{ height: 44, maxWidth: 180, objectFit: 'contain', objectPosition: 'left', marginBottom: 6 }} /> : null}
             <Text style={s.brand}>{i.business.name}</Text>
             {i.business.address ? <Text style={s.muted}>{i.business.address}</Text> : null}
             {i.business.email ? <Text style={s.muted}>{i.business.email}</Text> : null}

@@ -5,6 +5,7 @@ import { getSettings } from '@/lib/data';
 import { ContractPdf } from '@/lib/pdf/contract-pdf';
 import { supabaseServer } from '@/lib/supabase/server';
 import { homeAddress, type Client, type Contract, type Home } from '@/lib/types';
+import { loadLogo } from '@/lib/logo';
 
 export const runtime = 'nodejs';
 
@@ -23,6 +24,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     c: {
       businessName: settings.business_name,
       businessAddress: settings.business_address,
+      logo: await loadLogo(supabase, settings.logo_path),
       homeName: home.name,
       homeAddress: homeAddress(home),
       termStart: contract.term_start,

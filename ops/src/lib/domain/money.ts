@@ -19,3 +19,10 @@ export function parsePounds(input: string | null | undefined): number | null {
 export function penceToInput(pence: number | null | undefined): string {
   return pence == null ? '' : (pence / 100).toFixed(2);
 }
+
+/** Compact pounds for chart axes: £0, £950, £1.2k, £15k. */
+export function fmtMoneyShort(pence: number): string {
+  const p = pence / 100;
+  if (Math.abs(p) >= 1000) return `£${(p / 1000).toFixed(Math.abs(p) >= 10000 || p % 1000 === 0 ? 0 : 1)}k`;
+  return `£${Math.round(p)}`;
+}

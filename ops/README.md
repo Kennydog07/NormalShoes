@@ -164,14 +164,31 @@ Every form autosaves to the phone (localStorage) as you type. Drafts survive clo
 
 The **visit log** goes further, because it's filled in at the home where signal is often worst. If it can't reach the server, the log is put in a **send-later queue** on the phone (`src/lib/outbox.ts`). It sends by itself as soon as there's signal: when the app is opened, when the phone comes back online, and every 30 seconds. A banner shows what's waiting. Each queued log is keyed by its booking and the server upserts on the booking, so a resend can never create a second visit. The queue posts to a fixed URL (`/api/visits`), not a server action, so a log queued before a redeploy still sends after it. If the server refuses a queued log (for example, the booking was un-confirmed in the meantime), it stays on the phone with the reason and a link to fix it.
 
-## Backups (fuller tooling in phase 5)
+## Reports
 
-- Supabase's paid plans include daily backups. On the free plan, take your own:
-  ```bash
-  npx supabase db dump --linked -f backup-$(date +%F).sql --data-only
-  ```
-- Download the `documents` bucket from **Storage** in the dashboard.
-- Phase 5 adds a one-click CSV export of every table.
+**More → Reports** (desktop first, works on a phone):
+
+- **Profit and loss** by month for a UK tax year (6 April to 5 April), on the **cash basis** (income when an invoice is paid: the default for sole traders' Self Assessment) or the **invoiced basis** (income when issued). Income is split into visits, licence recharges and other; expenses by category, with the Normal Shoes licence costs on their own line. A **For your Self Assessment (SA103)** box groups expenses under the self-employment headings (`SA103_HEADINGS` in `src/lib/domain/reports.ts`: a guide, not tax advice).
+- Downloads: **P&L (CSV)** (months, totals and the SA103 summary) and **Every transaction (CSV)** (each invoice and expense, with its SA103 heading). CSVs open in Excel with £ intact and spreadsheet formulas neutralised.
+- **Visits**: by month and by home, with films shown and average audience (head count only).
+- **Licences**: counts by status and manager (home / Normal Shoes), licence costs, what Normal Shoes paid, recharged and has still to recharge, plus a CSV.
+- **Today** (desktop) shows this month and the tax year so far (visits, income, expenses, profit), active clients, and charts of income vs expenses and visits for the last 12 months.
+
+A yellow banner warns when demo data is in the figures. Clear it before using them for a tax return.
+
+## Backups
+
+1. **Settings → Backup and export → Download all data (.zip)**: one CSV per table, every row and column (`src/lib/backup.ts`), plus a README listing the row counts. Good for records and your accountant. Take one monthly and before any big change.
+2. **Uploaded files** (contracts, licences, receipts, certificates, the logo) aren't in the zip. Download the `documents` bucket from Supabase → **Storage**.
+3. **Full database backup** for an exact restore. Supabase's paid plans include daily backups; on the free plan, take your own:
+   ```bash
+   npx supabase db dump --linked -f backup-$(date +%F).sql --data-only
+   ```
+   To restore into a new project: run `supabase/setup.sql`, then `psql "<new connection string>" -f backup-YYYY-MM-DD.sql`. The dump keeps the invoice counter, so numbering carries on without gaps.
+
+## Logo
+
+**Settings → Logo**: a PNG or JPEG under 1 MB. It appears at the top of invoices, booking agreements and compliance packs (`src/lib/logo.ts`). Without one, PDFs show the business name.
 
 ## Project layout
 
@@ -180,7 +197,7 @@ supabase/migrations/   schema, RLS, booking rule, storage bucket
 supabase/tests/        SQL tests + local Supabase stub
 src/lib/domain/        pure business logic (dates, money, licences, booking rule, contract text)
 src/lib/               Supabase clients, data helpers, alerts, demo data, PDFs
-src/app/(app)/         signed-in screens (dashboard, leads, clients, licences, calendar, bookings, settings)
+src/app/(app)/         signed-in screens (dashboard, leads, clients, licences, calendar, bookings, visits, invoices, expenses, equipment, compliance, reports, settings)
 src/components/        UI kit, draft-saving forms, navigation
 tests/                 Vitest tests (tests/db needs `npm run test:db`)
 ```

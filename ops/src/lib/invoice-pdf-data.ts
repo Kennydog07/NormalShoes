@@ -3,6 +3,7 @@ import { renderToBuffer } from '@react-pdf/renderer';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createElement } from 'react';
 import { getSettings } from './data';
+import { loadLogo } from './logo';
 import { InvoicePdf } from './pdf/invoice-pdf';
 import { homeAddress, type Contact, type Home, type Invoice, type InvoiceLine } from './types';
 
@@ -20,7 +21,7 @@ export async function renderInvoicePdf(supabase: SupabaseClient, id: string): Pr
   }
   const doc = createElement(InvoicePdf, {
     i: {
-      business: { name: settings.business_name, address: settings.business_address, email: settings.business_email, phone: settings.business_phone },
+      business: { name: settings.business_name, address: settings.business_address, email: settings.business_email, phone: settings.business_phone, logo: await loadLogo(supabase, settings.logo_path) },
       bank: { name: settings.bank_name, accountName: settings.bank_account_name, sortCode: settings.bank_sort_code, accountNumber: settings.bank_account_number },
       number: inv.number, issueDate: inv.issue_date, dueDate: inv.due_date, termsDays: inv.payment_terms_days, periodLabel: inv.period_label,
       billTo, lines: [...inv.invoice_lines].sort((a, b) => a.position - b.position).map((l) => ({ ...l, quantity: Number(l.quantity) })),

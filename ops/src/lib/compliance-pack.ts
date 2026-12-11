@@ -10,6 +10,7 @@ import { assemblePack, type PackFile } from './domain/pack-assemble';
 import { dbsChecks, equipmentList, policies } from './kit';
 import { CompliancePackPdf, type PackInput } from './pdf/compliance-pack-pdf';
 import { homeAddress, type Contract, type Home, type Kit, type Licence } from './types';
+import { loadLogo } from './logo';
 
 export interface PackOptions { homeId: string | null; insurance: boolean; pat: boolean; licence: boolean; dbs: boolean; contract: boolean }
 
@@ -70,8 +71,9 @@ export async function buildCompliancePack(supabase: SupabaseClient, o: PackOptio
     files.push({ label: w.label, bytes: new Uint8Array(await data.arrayBuffer()), contentType: data.type || '' });
   }
 
+  const logo = await loadLogo(supabase, settings.logo_path);
   const input = (failed: { label: string; reason: string }[]): PackInput => ({
-    business: { name: settings.business_name, address: settings.business_address, email: settings.business_email, phone: settings.business_phone },
+    business: { name: settings.business_name, address: settings.business_address, email: settings.business_email, phone: settings.business_phone, logo },
     preparedOn: today,
     home: home ? { name: home.name, address: homeAddress(home) } : null,
     insurance: current.map((p) => ({ kind: insuranceKindLabel(p.kind), insurer: p.insurer, policyNumber: p.policy_number, cover: fmtCover(p.cover_pence), start: p.start_date, end: p.end_date })),

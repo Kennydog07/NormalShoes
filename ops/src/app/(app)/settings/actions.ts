@@ -7,6 +7,8 @@ import { check, run } from '@/lib/safe-action';
 import type { RechargeMode } from '@/lib/types';
 import { parseCover } from '@/lib/domain/kit-compliance';
 import { FormError } from '@/lib/form';
+import { uploadDocument } from '@/lib/files';
+import { imageFormat } from '@/lib/logo';
 
 function clamp(n: number, min: number, max: number, label: string) {
   if (n < min || n > max) throw new FormError(`${label} must be between ${min} and ${max} months.`);
@@ -81,5 +83,30 @@ export async function clearDemo(): Promise<ActionResult> {
   return run(async ({ supabase }) => {
     await clearDemoData(supabase);
     return ok(undefined, 'Demo data cleared. Your own records were not touched.');
+  });
+}
+
+/** Upload or replace the business logo shown on invoices, agreements and compliance packs. */
+export async function saveLogo(fd: FormData): Promise<ActionResult> {
+  return run(async ({ supabase, user }) => {
+    const file = fd.get('logo');
+    if (!(file instanceof File) || file.size === 0) return fail('Choose a PNG or JPEG image.');
+    if (file.size > 1024 * 1024) return fail('The logo must be under 1 MB.');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!imageFormat(bytes)) return fail('The logo must be a PNG or JPEG image.');
+    const { data: old } = await supabase.from('settings').select('logo_path').eq('owner_id', user.id).single();
+    const path = await uploadDocument(supabase, user.id, 'logo', file);
+    check(await supabase.from('settings').update({ logo_path: path }).eq('owner_id', user.id));
+    if (old?.logo_path) await supabase.storage.from('documents').remove([old.logo_path]);
+    return ok(undefined, 'Logo saved. It now appears on invoices, agreements and compliance packs.');
+  });
+}
+
+export async function removeLogo(): Promise<ActionResult> {
+  return run(async ({ supabase, user }) => {
+    const { data: old } = await supabase.from('settings').select('logo_path').eq('owner_id', user.id).single();
+    check(await supabase.from('settings').update({ logo_path: null }).eq('owner_id', user.id));
+    if (old?.logo_path) await supabase.storage.from('documents').remove([old.logo_path]);
+    return ok(undefined, 'Logo removed.');
   });
 }

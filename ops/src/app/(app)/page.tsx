@@ -1,10 +1,14 @@
 import Link from 'next/link';
 import { ActionButton } from '@/components/draft-form';
+import { ColumnChart, SERIES_COLOURS } from '@/components/charts';
 import { BookingBadge } from '@/components/status';
 import { Badge, Card, Empty, LinkButton } from '@/components/ui';
 import { getAlerts } from '@/lib/alerts';
 import { getSettings } from '@/lib/data';
-import { addDays, fmtDate, fmtDateLong, fmtTime, startOfWeek, todayLondon } from '@/lib/domain/dates';
+import { addDays, addMonths, fmtDate, fmtDateLong, fmtMonthShort, fmtTime, startOfMonth, startOfWeek, todayLondon, ukTaxYear } from '@/lib/domain/dates';
+import { fmtMoney, fmtMoneyShort } from '@/lib/domain/money';
+import { monthlyMoney, moneyBetween, visitsByMonth } from '@/lib/domain/reports';
+import { plData, visitRows } from '@/lib/report-data';
 import { requireUser } from '@/lib/supabase/server';
 import { LEAD_STAGES, mapsUrl, type Activity, type Booking, type Client, type Home, type Lead } from '@/lib/types';
 import { completeFollowUp } from './homes/actions';
@@ -144,6 +148,61 @@ export default async function Dashboard() {
           </Card>
         </div>
       </div>
+
+      <Business />
     </>
+  );
+}
+
+/** Desktop only: this month and tax year to date, and the last twelve months as charts. Cash basis (income when paid). */
+async function Business() {
+  const { supabase } = await requireUser();
+  const today = todayLondon();
+  const thisMonth = startOfMonth(today);
+  const months = Array.from({ length: 12 }, (_, i) => addMonths(thisMonth, i - 11));
+  const ty = ukTaxYear(today);
+  const from = months[0] < ty.start ? months[0] : ty.start;
+  const [{ invoices, expenses }, visits, { count: activeClients }] = await Promise.all([
+    plData(supabase, from, today),
+    visitRows(supabase, from, today),
+    supabase.from('clients').select('id', { count: 'exact', head: true }).eq('status', 'active'),
+  ]);
+  const month = moneyBetween(thisMonth, today, 'cash', invoices, expenses);
+  const ytd = moneyBetween(ty.start, today, 'cash', invoices, expenses);
+  const visitsIn = (a: string) => visits.filter((v) => v.date >= a && v.date <= today).length;
+  const money = monthlyMoney(months, 'cash', invoices, expenses);
+  const byMonth = visitsByMonth(visits, months);
+  const label = (d: string, i: number) => fmtMonthShort(d, i === 0 || d.endsWith('-01-01'));
+  const tile = (k: string, v: string, negative = false) => (
+    <div key={k}><p className="text-xs text-stone-500">{k}</p><p className={`text-lg font-bold tabular-nums ${negative ? 'text-red-700' : ''}`}>{v}</p></div>
+  );
+  return (
+    <section className="mt-5 hidden space-y-5 md:block" aria-label="Business figures">
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card title="This month">
+          <div className="grid grid-cols-2 gap-3">{[tile('Visits', String(visitsIn(thisMonth))), tile('Income', fmtMoney(month.income)), tile('Expenses', fmtMoney(month.expenses)), tile('Profit', fmtMoney(month.profit), month.profit < 0)]}</div>
+        </Card>
+        <Card title={`Tax year ${ty.label} so far`}>
+          <div className="grid grid-cols-2 gap-3">{[tile('Visits', String(visitsIn(ty.start))), tile('Income', fmtMoney(ytd.income)), tile('Expenses', fmtMoney(ytd.expenses)), tile('Profit', fmtMoney(ytd.profit), ytd.profit < 0)]}</div>
+        </Card>
+        <Card title="Clients">
+          <div className="grid grid-cols-2 gap-3">{tile('Active clients', String(activeClients ?? 0))}</div>
+          <p className="mt-3 text-xs text-stone-500">Income counts when an invoice is paid. <Link href="/reports" className="link">Full reports →</Link></p>
+        </Card>
+      </div>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Income and expenses, last 12 months">
+          <ColumnChart title="Income and expenses by month, last 12 months" format={fmtMoneyShort} categories={months.map(label)}
+            series={[
+              { label: 'Income', values: money.map((m) => m.income), colour: SERIES_COLOURS[0] },
+              { label: 'Expenses', values: money.map((m) => m.expenses), colour: SERIES_COLOURS[1] },
+            ]} />
+        </Card>
+        <Card title="Visits, last 12 months">
+          <ColumnChart title="Visits by month, last 12 months" format={(n) => String(Math.round(n))} categories={months.map(label)}
+            series={[{ label: 'Visits', values: byMonth.map((m) => m.visits), colour: SERIES_COLOURS[0] }]} />
+        </Card>
+      </div>
+    </section>
   );
 }

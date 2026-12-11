@@ -21,6 +21,7 @@ export function fakeSupabase(pg: Client) {
       const where: [string, unknown][] = [];
       const inList: [string, unknown[]][] = [];
       let orderBy = '';
+      let page = '';
       const b = {
         insert(r: Record<string, unknown> | Record<string, unknown>[], opts?: { defaultToNull?: boolean }) {
           op = 'insert'; rows = Array.isArray(r) ? r : [r]; defaultToNull = opts?.defaultToNull ?? true; return b;
@@ -30,7 +31,8 @@ export function fakeSupabase(pg: Client) {
         select(cols = '*') { if (op === 'insert') returning = cols; return b; },
         eq(col: string, val: unknown) { where.push([col, val]); return b; },
         in(col: string, vals: unknown[]) { inList.push([col, vals]); return b; },
-        order(col: string) { orderBy = ` order by ${col}`; return b; },
+        order(col: string) { orderBy = orderBy ? `${orderBy}, ${col}` : ` order by ${col}`; return b; },
+        range(from: number, to: number) { page = ` limit ${to - from + 1} offset ${from}`; return b; },
         then<T>(resolve: (r: Res) => T, reject?: (e: unknown) => T) { return run().then(resolve, reject); },
       };
       async function run(): Promise<Res> {
@@ -57,7 +59,7 @@ export function fakeSupabase(pg: Client) {
           const w = conds.length ? ` where ${conds.join(' and ')}` : '';
           if (op === 'update') { await pg.query(`update ${table} set ${sets.map((k, i) => `${k} = $${i + 1}`).join(', ')}${w}`, params); return { data: null, error: null }; }
           if (op === 'delete') { await pg.query(`delete from ${table}${w}`, params); return { data: null, error: null }; }
-          const r = await pg.query(`select * from ${table}${w}${orderBy}`, params);
+          const r = await pg.query(`select * from ${table}${w}${orderBy}${page}`, params);
           return { data: r.rows, error: null, count: r.rowCount };
         } catch (e) {
           return { data: null, error: { message: (e as Error).message } };
