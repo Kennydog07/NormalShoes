@@ -9,7 +9,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { supabase } = await requireUser();
   const settings = await getSettings(supabase);
   // The version changes with each upload, so a new logo shows straight away despite caching.
-  const logoUrl = settings.logo_path ? `/logo?v=${encodeURIComponent(settings.logo_path.split('/').pop() ?? '')}` : null;
+  // Without an uploaded logo, the built-in Normal Shoes logo is used.
+  const logoUrl = settings.logo_path ? `/logo?v=${encodeURIComponent(settings.logo_path.split('/').pop() ?? '')}` : '/logo.png';
   return (
     <div className="flex min-h-screen">
       <Sidebar businessName={settings.business_name} logoUrl={logoUrl} />

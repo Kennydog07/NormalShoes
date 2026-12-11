@@ -186,7 +186,7 @@ No SQL to run. **Load demo data** first, so the reports have something to show.
 - [ ] Under the usual cards: **This month**, **Tax year so far**, **Clients**, and the two 12-month charts. On a phone none of this shows.
 
 ### Z3. Settings
-- [ ] **Logo**: upload a PNG. Expect: it shows in Settings, then at the top of an invoice PDF, a booking agreement and a compliance pack. **Remove logo**: PDFs show the name again.
+- [ ] **Logo**: the Normal Shoes logo shows on the sign-in page, in the sidebar (phone: top bar), and at the top of an invoice PDF, a booking agreement, a compliance pack and the Filmbank return. Upload a different PNG in Settings: it replaces the built-in one everywhere. **Use the built-in logo** puts Normal Shoes back.
 - [ ] **Download all data (.zip)**: unzip it. Expect: one CSV per table and a README.txt with row counts.
 
 ### Z4. Tidy up

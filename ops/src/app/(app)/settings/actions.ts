@@ -107,6 +107,6 @@ export async function removeLogo(): Promise<ActionResult> {
     const { data: old } = await supabase.from('settings').select('logo_path').eq('owner_id', user.id).single();
     check(await supabase.from('settings').update({ logo_path: null }).eq('owner_id', user.id));
     if (old?.logo_path) await supabase.storage.from('documents').remove([old.logo_path]);
-    return ok(undefined, 'Logo removed.');
+    return ok(undefined, 'Back to the built-in Normal Shoes logo.');
   });
 }

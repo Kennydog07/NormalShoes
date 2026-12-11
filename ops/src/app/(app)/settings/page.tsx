@@ -103,19 +103,18 @@ export default async function SettingsPage() {
         <Card title="Logo">
           <div className="flex flex-wrap items-start gap-5">
             <div className="flex h-20 w-48 items-center justify-center rounded-lg border border-dashed border-stone-300 bg-white p-2">
-              {s.logo_path
-                // eslint-disable-next-line @next/next/no-img-element
-                ? <img src={`/files?path=${encodeURIComponent(s.logo_path)}`} alt="Current logo" className="max-h-full max-w-full object-contain" />
-                : <span className="text-xs text-stone-400">No logo</span>}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={s.logo_path ? `/files?path=${encodeURIComponent(s.logo_path)}` : '/logo.png'} alt="Current logo" className="max-h-full max-w-full object-contain" />
             </div>
             <div className="min-w-0 flex-1">
+              <p className="mb-3 text-sm text-stone-600">{s.logo_path ? 'Using your uploaded logo.' : 'Using the built-in Normal Shoes logo. Upload a different one to replace it.'}</p>
               <DraftForm action={saveLogo} submitLabel={s.logo_path ? 'Replace logo' : 'Upload logo'}>
                 <label className="label" htmlFor="logo">PNG or JPEG, under 1 MB</label>
                 <input id="logo" name="logo" type="file" accept="image/png,image/jpeg" required
                   className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-700" />
                 <p className="hint">Shown at the top of invoices, booking agreements and compliance packs. A wide logo on a white or clear background works best.</p>
               </DraftForm>
-              {s.logo_path && <div className="mt-3"><ActionButton action={removeLogo} variant="danger" confirm="Remove the logo? PDFs will show the business name only.">Remove logo</ActionButton></div>}
+              {s.logo_path && <div className="mt-3"><ActionButton action={removeLogo} variant="danger" confirm="Remove the uploaded logo? The built-in Normal Shoes logo will be used again.">Use the built-in logo</ActionButton></div>}
             </div>
           </div>
         </Card>

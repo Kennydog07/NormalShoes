@@ -1,5 +1,6 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { DEFAULT_LOGO_PNG_BASE64 } from './default-logo';
 
 export interface PdfLogo { data: Buffer; format: 'png' | 'jpg' }
 
@@ -10,16 +11,18 @@ export function imageFormat(bytes: Uint8Array): 'png' | 'jpg' | null {
   return null;
 }
 
-/** The business logo from Settings, ready for a PDF. Null when there isn't one or it can't be read: PDFs then show the name only. */
-export async function loadLogo(supabase: SupabaseClient, path: string | null | undefined): Promise<PdfLogo | null> {
-  if (!path) return null;
+export const defaultLogo = (): PdfLogo => ({ data: Buffer.from(DEFAULT_LOGO_PNG_BASE64, 'base64'), format: 'png' });
+
+/** The logo uploaded in Settings, ready for a PDF; the built-in Normal Shoes logo when none is uploaded or it can't be read. */
+export async function loadLogo(supabase: SupabaseClient, path: string | null | undefined): Promise<PdfLogo> {
+  if (!path) return defaultLogo();
   try {
     const { data } = await supabase.storage.from('documents').download(path);
-    if (!data) return null;
+    if (!data) return defaultLogo();
     const bytes = new Uint8Array(await data.arrayBuffer());
     const format = imageFormat(bytes);
-    return format ? { data: Buffer.from(bytes), format } : null;
+    return format ? { data: Buffer.from(bytes), format } : defaultLogo();
   } catch {
-    return null;
+    return defaultLogo();
   }
 }
