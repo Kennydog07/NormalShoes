@@ -184,7 +184,7 @@ A yellow banner warns when demo data is in the figures. Clear it before using th
    ```bash
    npx supabase db dump --linked -f backup-$(date +%F).sql --data-only
    ```
-   To restore into a new project: run `supabase/setup.sql`, then `psql "<new connection string>" -f backup-YYYY-MM-DD.sql`. The dump keeps the invoice counter, so numbering carries on without gaps.
+   Keep the dump with a copy of `supabase/setup.sql` (the schema). To restore, follow Supabase's guide to backing up and restoring with the CLI, and test a restore into a spare project once, before you need it. The dump includes the invoice counter, so numbering carries on without gaps.
 
 ## Logo
 
