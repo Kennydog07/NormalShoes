@@ -23,8 +23,10 @@ function column(x: number, y: number, w: number, h: number): string {
  * Grouped column chart, drawn on the server as SVG. Each column has a hover tooltip (<title>), and
  * the same numbers are in a table under "Show the numbers", so nothing depends on colour or hover.
  */
-export function ColumnChart({ title, categories, series, format, height = 200 }: {
+export function ColumnChart({ title, categories, series, format, height = 200, counts = false }: {
   title: string;
+  /** Whole numbers (visits): the axis steps by whole numbers too. */
+  counts?: boolean;
   categories: string[];
   series: ColumnSeries[];
   format: (n: number) => string;
@@ -33,7 +35,8 @@ export function ColumnChart({ title, categories, series, format, height = 200 }:
   const W = 640; const H = height;
   const left = 56; const right = 8; const top = 8; const bottom = 24;
   const plotW = W - left - right; const plotH = H - top - bottom;
-  const max = niceMax(Math.max(0, ...series.flatMap((s) => s.values)));
+  const top0 = Math.max(0, ...series.flatMap((s) => s.values));
+  const max = counts ? Math.max(4, Math.ceil(top0 / 4) * 4) : niceMax(top0);
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((t) => t * max);
   const band = plotW / Math.max(1, categories.length);
   const gap = 2;

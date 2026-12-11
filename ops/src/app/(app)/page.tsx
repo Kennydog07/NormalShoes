@@ -199,7 +199,7 @@ async function Business() {
             ]} />
         </Card>
         <Card title="Visits, last 12 months">
-          <ColumnChart title="Visits by month, last 12 months" format={(n) => String(Math.round(n))} categories={months.map(label)}
+          <ColumnChart title="Visits by month, last 12 months" format={(n) => String(Math.round(n))} counts categories={months.map(label)}
             series={[{ label: 'Visits', values: byMonth.map((m) => m.visits), colour: SERIES_COLOURS[0] }]} />
         </Card>
       </div>

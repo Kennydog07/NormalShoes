@@ -157,7 +157,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           {stat('Average audience', rows.length ? String(Math.round(audience / rows.length)) : '—', 'Head count only')}
         </div>
         <Card title="Visits by month">
-          <ColumnChart title={`Visits by month, tax year ${ty.label}`} format={(n) => String(Math.round(n))}
+          <ColumnChart title={`Visits by month, tax year ${ty.label}`} format={(n) => String(Math.round(n))} counts
             categories={byMonth.map((m) => fmtMonthShort(m.start))}
             series={[{ label: 'Visits', values: byMonth.map((m) => m.visits), colour: SERIES_COLOURS[0] }]} />
         </Card>
