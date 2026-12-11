@@ -188,7 +188,7 @@ A yellow banner warns when demo data is in the figures. Clear it before using th
 
 ## Logo
 
-The **Normal Shoes logo** (`public/logo.png`, also built into `src/lib/default-logo.ts` for PDFs) shows on the sign-in page, in the sidebar and phone top bar, and at the top of invoices, booking agreements, compliance packs and the Filmbank return. To use a different one, upload a PNG or JPEG under 1 MB in **Settings → Logo** (`src/lib/logo.ts`); **Use the built-in logo** goes back. To change the built-in logo itself, replace `public/logo.png` and regenerate `src/lib/default-logo.ts` (base64 of the same file).
+The **Normal Shoes logo** (`public/logo.png`, also built into `src/lib/default-logo.ts` for PDFs) shows on the sign-in page, in the sidebar and phone top bar, and at the top of invoices, booking agreements, compliance packs and the Filmbank return. To use a different one, upload a PNG or JPEG under 1 MB in **Settings → Logo** (`src/lib/logo.ts`); **Use the built-in logo** goes back. The app icon (browser tab, phone home screen) is `public/icon.svg`, a square disc drawn after the logo, with PNG copies `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` and `apple-touch-icon.png` rendered from it. To change the built-in logo itself, replace `public/logo.png` and regenerate `src/lib/default-logo.ts` (base64 of the same file).
 
 ## Project layout
 

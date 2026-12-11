@@ -1,1 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#17655c"/><rect x="12" y="18" width="40" height="24" rx="3" fill="#fff"/><path d="M28 24l10 6-10 6z" fill="#17655c"/><rect x="22" y="46" width="20" height="4" rx="2" fill="#fff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Normal Shoes disc, after the logo: black disc, grooves, centre hole and a sparkle. -->
+  <rect width="64" height="64" rx="14" fill="#fff"/>
+  <circle cx="32" cy="32" r="25" fill="#000"/>
+  <circle cx="32" cy="32" r="19.5" fill="none" stroke="#3a3a3a" stroke-width="0.8"/>
+  <circle cx="32" cy="32" r="15" fill="none" stroke="#3a3a3a" stroke-width="0.8"/>
+  <circle cx="32" cy="32" r="9" fill="#fff"/>
+  <circle cx="32" cy="32" r="7" fill="none" stroke="#000" stroke-width="1"/>
+  <circle cx="32" cy="32" r="3.2" fill="#000"/>
+  <circle cx="32" cy="32" r="1.6" fill="#fff"/>
+  <path d="M45 13.5 Q46 18 50.5 19 Q46 20 45 24.5 Q44 20 39.5 19 Q44 18 45 13.5Z" fill="#fff"/>
+</svg>
