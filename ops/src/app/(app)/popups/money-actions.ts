@@ -100,7 +100,8 @@ export async function importSales(eventId: string, fd: FormData): Promise<Action
     if (already) bits.push(`${already} already recorded${elsewhere ? `, ${elsewhere} of them on another screening` : ''}`);
     if (parsed.skippedRows) bits.push(`${parsed.skippedRows} row${parsed.skippedRows === 1 ? '' : 's'} skipped`);
     if (parsed.undatedRows) bits.push(`${parsed.undatedRows} without a date, dated today`);
-    return ok(`/popups/${eventId}`, `${bits.join('; ')}.`);
+    // Stay on the import page so the summary can be read; its back link returns to the screening.
+    return ok(undefined, `${bits.join('; ')}.`);
   });
 }
 
@@ -130,7 +131,7 @@ export async function recordEventCost(eventId: string, which: 'film' | 'hire'): 
       spent_on: e.event_date < today ? e.event_date : today, category, amount_pence: amount, supplier, method: 'bank_transfer', event_id: eventId, is_demo: e.is_demo,
       description: `${which === 'film' ? 'Film licence' : 'Venue hire'}: ${label(e)}`,
     }));
-    return ok(undefined, `Recorded ${which === 'film' ? 'the film fee' : 'the venue hire'}. Check the amount under Expenses once you have the bill.`);
+    return ok();
   });
 }
 

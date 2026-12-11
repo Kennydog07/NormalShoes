@@ -30,7 +30,7 @@ export default async function ImportSalesPage({ params }: { params: Promise<{ id
                 <li>Upload the file here. You can import the same file again later: orders already recorded are skipped.</li>
               </ol>
               <p className="mb-4 text-sm text-stone-600">Only order references, dates, numbers of tickets and amounts are kept. Buyers’ names and emails in the file are ignored.</p>
-              <DraftForm action={importSales.bind(null, id)} submitLabel="Import" className="space-y-3">
+              <DraftForm action={importSales.bind(null, id)} submitLabel="Import" resetOnSuccess className="space-y-3">
                 <Field label="Orders file" name="file"><input id="file" name="file" type="file" required accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="block w-full text-sm" /></Field>
                 <Field label="Ticketing site" name="source">
                   <select id="source" name="source" defaultValue="auto" className="input">
@@ -40,6 +40,7 @@ export default async function ImportSalesPage({ params }: { params: Promise<{ id
                 </Field>
                 <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="several" className="h-5 w-5" /> The file is only this screening (even if it names several events)</label>
               </DraftForm>
+              <p className="mt-4 text-sm"><a href={`/popups/${id}`} className="link">Back to the screening</a></p>
             </Card>
           )}
       </div>
