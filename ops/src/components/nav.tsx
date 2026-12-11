@@ -23,11 +23,17 @@ function isActive(path: string, href: string) {
   return href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`);
 }
 
-export function Sidebar({ businessName }: { businessName: string }) {
+export function Sidebar({ businessName, logoUrl }: { businessName: string; logoUrl?: string | null }) {
   const path = usePathname();
   return (
     <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-stone-200 bg-white md:flex">
       <div className="px-5 py-5">
+        {logoUrl && (
+          <Link href="/" className="mb-3 block" aria-label={`${businessName}: Today`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={logoUrl} alt={businessName} className="max-h-20 w-auto max-w-full object-contain" />
+          </Link>
+        )}
         <p className="font-bold leading-tight">{APP_NAME}</p>
         <p className="text-xs font-semibold uppercase tracking-wider text-brand-600">Management System</p>
         <p className="mt-1 text-xs text-stone-500">{businessName}</p>
@@ -70,12 +76,16 @@ export function BottomNav() {
   );
 }
 
-export function MobileTopBar({ businessName }: { businessName: string }) {
+export function MobileTopBar({ businessName, logoUrl }: { businessName: string; logoUrl?: string | null }) {
   const path = usePathname();
   const more = items.filter((i) => !i.mobile);
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 py-2 backdrop-blur md:hidden">
-      <span className="font-bold" title={businessName}>{APP_NAME}</span>
+      <Link href="/" className="flex min-w-0 items-center gap-2" title={businessName}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {logoUrl && <img src={logoUrl} alt="" className="h-8 w-auto max-w-20 object-contain" />}
+        <span className="truncate font-bold">{APP_NAME}</span>
+      </Link>
       {/* key={path} closes the menu after navigating */}
       <details key={path} className="relative">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg px-3 text-sm font-semibold text-stone-700 [&::-webkit-details-marker]:hidden">

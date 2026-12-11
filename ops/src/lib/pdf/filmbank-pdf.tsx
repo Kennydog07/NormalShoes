@@ -1,4 +1,4 @@
-import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
+import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import { fmtDate, todayLondon } from '../domain/dates';
 import { returnSummary, type Quarter, type ReturnRow, FORMAT_LABEL } from '../domain/filmbank';
 
@@ -18,11 +18,12 @@ const s = StyleSheet.create({
 
 const cols: [string, number][] = [['Date', 52], ['Licence holder', 100], ['Licence no.', 62], ['Film', 140], ['Year', 28], ['Cert', 24], ['Studio', 86], ['PVSL', 26], ['Format', 38], ['Aud.', 26], ['Type', 44], ['Notes', 150]];
 
-export function FilmbankPdf({ businessName, quarter, rows }: { businessName: string; quarter: Quarter; rows: ReturnRow[] }) {
+export function FilmbankPdf({ businessName, quarter, rows, logo }: { businessName: string; quarter: Quarter; rows: ReturnRow[]; logo?: { data: Buffer; format: 'png' | 'jpg' } | null }) {
   const sum = returnSummary(rows);
   return (
     <Document title={`Filmbank return ${quarter.label}`} author={businessName}>
       <Page size="A4" orientation="landscape" style={s.page}>
+        {logo ? <Image src={logo} style={{ height: 32, maxWidth: 140, objectFit: 'contain', objectPosition: 'left', marginBottom: 6 }} /> : null}
         <Text style={s.brand}>{businessName}</Text>
         <Text style={s.title}>Film screenings: {quarter.label}</Text>
         <Text style={s.sub}>{fmtDate(quarter.start)} to {fmtDate(quarter.end)}. Private screenings for residents at each home’s own premises, under the home’s own licence. Not advertised.</Text>

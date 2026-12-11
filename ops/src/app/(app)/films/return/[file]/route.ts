@@ -6,6 +6,7 @@ import { todayLondon } from '@/lib/domain/dates';
 import { quarterFileName, quarterFor, quarterStartingOn, RETURN_COLUMNS, returnRowCells, toCsv } from '@/lib/domain/filmbank';
 import { filmbankReturn } from '@/lib/filmbank-return';
 import { FilmbankPdf } from '@/lib/pdf/filmbank-pdf';
+import { loadLogo } from '@/lib/logo';
 import { supabaseServer } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
@@ -26,6 +27,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ file: st
     return new NextResponse(toCsv(RETURN_COLUMNS, rows.map(returnRowCells)), { headers: { ...headers, 'Content-Type': 'text/csv; charset=utf-8' } });
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const pdf = await renderToBuffer(createElement(FilmbankPdf, { businessName: settings.business_name, quarter: q, rows }) as any);
+  const pdf = await renderToBuffer(createElement(FilmbankPdf, { businessName: settings.business_name, quarter: q, rows, logo: await loadLogo(supabase, settings.logo_path) }) as any);
   return new NextResponse(new Uint8Array(pdf), { headers: { ...headers, 'Content-Type': 'application/pdf' } });
 }
