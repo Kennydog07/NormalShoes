@@ -1,7 +1,7 @@
 import { revalidatePath } from 'next/cache';
 import { NextResponse } from 'next/server';
 import { friendlyDbError } from '@/lib/actions';
-import { supabaseServer } from '@/lib/supabase/server';
+import { supabaseServer, signedInUser } from '@/lib/supabase/server';
 import { firstIssue, visitPayloadSchema } from '@/lib/visit-payload';
 
 /**
@@ -13,7 +13,7 @@ import { firstIssue, visitPayloadSchema } from '@/lib/visit-payload';
  */
 export async function POST(req: Request) {
   const supabase = await supabaseServer();
-  const { data: auth } = await supabase.auth.getUser();
+  const auth = { user: await signedInUser(supabase) };
   if (!auth.user) return NextResponse.json({ ok: false, error: 'You are signed out. Sign in again; nothing has been lost.' }, { status: 401 });
 
   let body: unknown;

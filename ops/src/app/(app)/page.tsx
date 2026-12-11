@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { ActionButton } from '@/components/draft-form';
 import { ColumnChart, SERIES_COLOURS } from '@/components/charts';
@@ -20,15 +21,16 @@ type BookingRow = Booking & { homes: Home; visits: { id: string }[] | { id: stri
 
 export default async function Dashboard() {
   const { supabase } = await requireUser();
-  const settings = await getSettings(supabase);
+  const settingsP = getSettings(supabase);
   const today = todayLondon();
   const weekStart = startOfWeek(today);
-  const [{ data: bk }, { data: fu }, { data: leads }, alerts, popups] = await Promise.all([
+  const [settings, { data: bk }, { data: fu }, { data: leads }, alerts, popups] = await Promise.all([
+    settingsP,
     supabase.from('bookings').select('*, homes(*), visits(id)').gte('booking_date', weekStart).lte('booking_date', addDays(weekStart, 6))
       .neq('status', 'cancelled').order('booking_date').order('arrival_time'),
     supabase.from('activities').select('*, homes(id, name, phone, leads(id), clients(id))').eq('follow_up_done', false).lte('follow_up_on', today).order('follow_up_on'),
     supabase.from('leads').select('stage').is('converted_at', null),
-    getAlerts(supabase, settings),
+    settingsP.then((s) => getAlerts(supabase, s)),
     eventsBetween(supabase, today, addDays(today, 13)),
   ]);
   const week = (bk ?? []) as BookingRow[];
@@ -171,7 +173,8 @@ export default async function Dashboard() {
         </div>
       </div>
 
-      <Business />
+      {/* The money summary loads after the rest of the page, so Today appears without waiting for it. */}
+      <Suspense fallback={<div className="mt-6 hidden h-40 animate-pulse rounded-xl bg-stone-100 lg:block" aria-hidden />}><Business /></Suspense>
     </>
   );
 }

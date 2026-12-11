@@ -25,7 +25,8 @@ export interface AppAlert {
 /** Compliance alerts: licences, contracts and bookings that can't be confirmed. */
 export async function getAlerts(supabase: SupabaseClient, settings: Settings): Promise<AppAlert[]> {
   const today = todayLondon();
-  const [homes, compliance, { data: upcoming }, { data: recentPast }] = await Promise.all([
+  // Every query starts at once: the server is far from the database, so waiting for each in turn adds up.
+  const [homes, compliance, { data: upcoming }, { data: recentPast }, { data: inv }, waiting, screeningsToBill, [equipment, soon, pols, dbs], eventsSoon] = await Promise.all([
     homeDirectory(supabase),
     complianceByHome(supabase),
     supabase.from('bookings').select('id, home_id, booking_date, type').eq('status', 'provisional')
@@ -33,6 +34,11 @@ export async function getAlerts(supabase: SupabaseClient, settings: Settings): P
     // Visits from the last 90 days that went ahead (confirmed/completed) but haven't been logged.
     supabase.from('bookings').select('id, home_id, booking_date, visits(id)').in('status', ['confirmed', 'completed'])
       .gte('booking_date', addDays(today, -90)).lt('booking_date', today).order('booking_date'),
+    supabase.from('invoices').select('id, home_id, number, status, due_date, sent_at, total_pence, venues(name)').in('status', ['issued']),
+    unbilled(supabase),
+    unbilledScreenings(supabase),
+    Promise.all([equipmentList(supabase, today, settings.pat_interval_months), kitsInUseSoon(supabase, today), policies(supabase), dbsChecks(supabase)]),
+    eventsBetween(supabase, today, addDays(today, 60)),
   ]);
   const home = (id: string) => homes.find((h) => h.id === id);
   const out: AppAlert[] = [];
@@ -81,10 +87,6 @@ export async function getAlerts(supabase: SupabaseClient, settings: Settings): P
     });
   }
   // Money: overdue invoices, issued-but-not-sent, and finished visits still to bill.
-  const [{ data: inv }, waiting] = await Promise.all([
-    supabase.from('invoices').select('id, home_id, number, status, due_date, sent_at, total_pence, venues(name)').in('status', ['issued']),
-    unbilled(supabase),
-  ]);
   for (const i of (inv ?? []) as unknown as (Pick<Invoice, 'id' | 'home_id' | 'number' | 'status' | 'due_date' | 'sent_at' | 'total_pence'> & { venues: { name: string } | null })[]) {
     const v = invoiceView(i, today);
     const who = i.venues?.name ?? (i.home_id ? home(i.home_id)?.name : '') ?? '';
@@ -108,7 +110,6 @@ export async function getAlerts(supabase: SupabaseClient, settings: Settings): P
       detail: 'Completed visits from earlier months, or licence recharges, not on an invoice yet.',
     });
   }
-  const screeningsToBill = await unbilledScreenings(supabase);
   if (screeningsToBill.length) {
     out.push({
       key: 'to-bill-popups', severity: 'info', href: '/invoices?view=to_bill',
@@ -118,9 +119,6 @@ export async function getAlerts(supabase: SupabaseClient, settings: Settings): P
   }
 
   // Equipment, insurance and DBS.
-  const [equipment, soon, pols, dbs] = await Promise.all([
-    equipmentList(supabase, today, settings.pat_interval_months), kitsInUseSoon(supabase, today), policies(supabase), dbsChecks(supabase),
-  ]);
   out.push(...complianceAlerts({
     today, alertDays: settings.alert_days, patMonths: settings.pat_interval_months, dbsMonths: settings.dbs_recheck_months,
     requiredCoverPence: settings.required_public_liability_pence,
@@ -128,7 +126,7 @@ export async function getAlerts(supabase: SupabaseClient, settings: Settings): P
   }));
 
   // Pop-up screenings: Temporary Event Notices due, and screenings not yet confirmed.
-  for (const e of await eventsBetween(supabase, today, addDays(today, 60))) {
+  for (const e of eventsSoon) {
     if (e.status !== 'draft' && e.status !== 'confirmed' && e.status !== 'on_sale') continue;
     const name = `${eventTitle(e)} (${fmtDate(e.event_date)})`;
     const ten = tenTiming(e, today);

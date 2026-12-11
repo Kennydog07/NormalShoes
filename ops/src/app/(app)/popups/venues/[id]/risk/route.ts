@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { getSettings } from '@/lib/data';
 import { loadLogo } from '@/lib/logo';
 import { RiskAssessmentPdf } from '@/lib/pdf/risk-assessment-pdf';
-import { supabaseServer } from '@/lib/supabase/server';
+import { supabaseServer, signedInUser } from '@/lib/supabase/server';
 import type { Venue } from '@/lib/types';
 
 export const runtime = 'nodejs';
@@ -12,7 +12,7 @@ export const runtime = 'nodejs';
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await supabaseServer();
-  const { data: user } = await supabase.auth.getUser();
+  const user = { user: await signedInUser(supabase) };
   if (!user.user) return new NextResponse('Not found', { status: 404 });
   const { data: venue } = await supabase.from('venues').select('*').eq('id', id).maybeSingle<Venue>();
   if (!venue?.risk_assessed_on) return new NextResponse('Not found', { status: 404 });

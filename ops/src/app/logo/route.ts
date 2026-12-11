@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import { getSettings } from '@/lib/data';
 import { imageFormat } from '@/lib/logo';
-import { supabaseServer } from '@/lib/supabase/server';
+import { supabaseServer, signedInUser } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
 
 /** The signed-in user's logo, for the app's own pages. Cached privately; the page adds ?v= so a new logo shows at once. */
 export async function GET() {
   const supabase = await supabaseServer();
-  const { data: user } = await supabase.auth.getUser();
+  const user = { user: await signedInUser(supabase) };
   if (!user.user) return new NextResponse('Not found', { status: 404 });
   const { logo_path } = await getSettings(supabase);
   if (!logo_path) return new NextResponse('Not found', { status: 404 });

@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { supabaseServer } from '@/lib/supabase/server';
+import { supabaseServer, signedInUser } from '@/lib/supabase/server';
 
 // Opens a private document via a short-lived signed URL (60 seconds).
 export async function GET(request: NextRequest) {
   const path = request.nextUrl.searchParams.get('path');
   const supabase = await supabaseServer();
-  const { data: user } = await supabase.auth.getUser();
+  const user = { user: await signedInUser(supabase) };
   if (!user.user || !path || !path.startsWith(`${user.user.id}/`)) {
     return new NextResponse('Not found', { status: 404 });
   }

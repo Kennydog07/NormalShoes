@@ -14,7 +14,9 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const { data } = await supabase.auth.getUser();
+  // Checks the session's signed token locally (refreshing it when it has expired), without a round trip to Supabase.
+  const { data: claims } = await supabase.auth.getClaims();
+  const data = { user: claims?.claims?.sub ? claims.claims : null };
   const isLogin = request.nextUrl.pathname.startsWith('/login');
   if (!data.user && request.nextUrl.pathname.startsWith('/api/')) {
     return NextResponse.json({ ok: false, error: 'You are signed out. Sign in again; nothing has been lost.' }, { status: 401 });

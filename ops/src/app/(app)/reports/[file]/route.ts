@@ -6,7 +6,7 @@ import { licenceStatus, rechargeAmount } from '@/lib/domain/licence';
 import { forVenture, incomeDate, plCsv, pounds, profitAndLoss, SA103_HEADINGS, toCsv, type Basis, type Cell, type Venture } from '@/lib/domain/reports';
 import { sourceLabel } from '@/lib/domain/ticket-import';
 import { licenceRows, plData, transactions } from '@/lib/report-data';
-import { supabaseServer } from '@/lib/supabase/server';
+import { supabaseServer, signedInUser } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
 
@@ -16,7 +16,7 @@ const methodLabel = (m: string | null) => PAYMENT_METHODS.find((p) => p.value ==
 export async function GET(req: Request, { params }: { params: Promise<{ file: string }> }) {
   const { file } = await params;
   const supabase = await supabaseServer();
-  const { data: user } = await supabase.auth.getUser();
+  const user = { user: await signedInUser(supabase) };
   if (!user.user) return new NextResponse('Not found', { status: 404 });
 
   const sp = new URL(req.url).searchParams;

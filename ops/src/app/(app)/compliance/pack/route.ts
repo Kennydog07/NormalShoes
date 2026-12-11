@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { buildCompliancePack } from '@/lib/compliance-pack';
-import { supabaseServer } from '@/lib/supabase/server';
+import { supabaseServer, signedInUser } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
 
 export async function GET(req: NextRequest) {
   const supabase = await supabaseServer();
-  const { data: user } = await supabase.auth.getUser();
+  const user = { user: await signedInUser(supabase) };
   if (!user.user) return new NextResponse('Not found', { status: 404 });
   const q = req.nextUrl.searchParams;
   const on = (k: string) => q.get(k) === 'on' || q.get(k) === '1';

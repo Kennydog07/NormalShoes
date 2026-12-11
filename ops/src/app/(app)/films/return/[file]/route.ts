@@ -7,7 +7,7 @@ import { quarterFileName, quarterFor, quarterStartingOn, RETURN_COLUMNS, returnR
 import { filmbankReturn } from '@/lib/filmbank-return';
 import { FilmbankPdf } from '@/lib/pdf/filmbank-pdf';
 import { loadLogo } from '@/lib/logo';
-import { supabaseServer } from '@/lib/supabase/server';
+import { supabaseServer, signedInUser } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
 
@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ file: st
   const { file } = await params;
   if (file !== 'csv' && file !== 'pdf') return new NextResponse('Not found', { status: 404 });
   const supabase = await supabaseServer();
-  const { data: user } = await supabase.auth.getUser();
+  const user = { user: await signedInUser(supabase) };
   if (!user.user) return new NextResponse('Not found', { status: 404 });
   const settings = await getSettings(supabase);
   const scheme = settings.filmbank_quarters;

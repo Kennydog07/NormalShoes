@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server';
 import { buildBackup } from '@/lib/backup';
 import { todayLondon } from '@/lib/domain/dates';
-import { supabaseServer } from '@/lib/supabase/server';
+import { supabaseServer, signedInUser } from '@/lib/supabase/server';
 
 export const runtime = 'nodejs';
 
 /** Every table as CSV, zipped. RLS means only the signed-in user's rows are read. */
 export async function GET() {
   const supabase = await supabaseServer();
-  const { data: user } = await supabase.auth.getUser();
+  const user = { user: await signedInUser(supabase) };
   if (!user.user) return new NextResponse('Not found', { status: 404 });
   const { zip } = await buildBackup(supabase);
   return new NextResponse(new Uint8Array(zip), {
