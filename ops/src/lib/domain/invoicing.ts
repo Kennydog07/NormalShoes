@@ -143,6 +143,10 @@ export const EXPENSE_CATEGORIES = [
   { value: 'travel_other', label: 'Parking and other travel' },
   { value: 'training', label: 'Training' },
   { value: 'bank_fees', label: 'Bank fees' },
+  { value: 'venue_hire', label: 'Pop-up: venue hire' },
+  { value: 'film_hire', label: 'Pop-up: film licences' },
+  { value: 'advertising', label: 'Advertising and posters' },
+  { value: 'ticketing_fees', label: 'Ticketing fees' },
   { value: 'other', label: 'Other' },
 ] as const;
 export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number]['value'];

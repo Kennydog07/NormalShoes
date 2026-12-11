@@ -44,7 +44,7 @@ describe.skipIf(!url)('demo data against the real schema', () => {
     expect(await count(`select count(*) n from invoice_counter where last_number > 0`)).toBe(0);
     expect(await count(`select count(*) n from licences where recharged_at is not null`)).toBe(1);
     expect(await count(`select total_pence n from invoices where number = 'DEMO-0001'`)).toBe(13900 + 17600);
-    expect(await count(`select count(*) n from expenses where is_demo`)).toBe(5);
+    expect(await count(`select count(*) n from expenses where is_demo`)).toBe(6);
     // Equipment: the failed extension reel went in for repair by itself.
     expect(await count(`select count(*) n from equipment where is_demo`)).toBe(6);
     expect((await pg.query(`select status from equipment where name = '4-way extension reel'`)).rows[0].status).toBe('repair');
@@ -55,6 +55,10 @@ describe.skipIf(!url)('demo data against the real schema', () => {
     expect(await count(`select count(*) n from venues where is_demo`)).toBe(2);
     expect((await pg.query(`select string_agg(status::text, ',' order by event_date) s from events where is_demo`)).rows[0].s).toBe('confirmed,draft');
     expect(await count(`select count(*) n from events e where is_demo and status = 'draft' and array_length(event_blockers(e.id), 1) > 0`)).toBe(1);
+    // Early ticket sales for the confirmed one: 14 sold, 1 refunded, no buyer details; posters linked as a cost.
+    expect(await count(`select sum(quantity) n from ticket_sales where not refunded`)).toBe(14);
+    expect(await count(`select count(*) n from ticket_sales where refunded`)).toBe(1);
+    expect(await count(`select count(*) n from expenses where event_id is not null`)).toBe(1);
   });
 
   it('Downsview Court bookings cannot be confirmed (contract unsigned, no licence copy)', async () => {
@@ -87,6 +91,6 @@ describe.skipIf(!url)('demo data against the real schema', () => {
     expect(await count(`select count(*) n from studios`)).toBe(14); // studios are Callum's, not demo
     expect(await count(`select count(*) n from invoices`)).toBe(0);
     expect(await count(`select count(*) n from expenses`)).toBe(0);
-    for (const t of ['equipment', 'pat_tests', 'insurance_policies', 'dbs_checks', 'venues', 'events']) expect(await count(`select count(*) n from ${t}`)).toBe(0);
+    for (const t of ['equipment', 'pat_tests', 'insurance_policies', 'dbs_checks', 'venues', 'events', 'ticket_sales']) expect(await count(`select count(*) n from ${t}`)).toBe(0);
   });
 });

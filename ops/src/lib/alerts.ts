@@ -11,6 +11,7 @@ import { complianceAlerts } from './domain/kit-compliance';
 import { dbsChecks, equipmentList, kitsInUseSoon, policies } from './kit';
 import { tenTiming } from './domain/popups';
 import { eventsBetween, eventTitle } from './popups';
+import { unbilledScreenings } from './popup-money';
 import type { Booking, Invoice, Settings } from './types';
 
 export interface AppAlert {
@@ -81,20 +82,21 @@ export async function getAlerts(supabase: SupabaseClient, settings: Settings): P
   }
   // Money: overdue invoices, issued-but-not-sent, and finished visits still to bill.
   const [{ data: inv }, waiting] = await Promise.all([
-    supabase.from('invoices').select('id, home_id, number, status, due_date, sent_at, total_pence').in('status', ['issued']),
+    supabase.from('invoices').select('id, home_id, number, status, due_date, sent_at, total_pence, venues(name)').in('status', ['issued']),
     unbilled(supabase),
   ]);
-  for (const i of (inv ?? []) as Pick<Invoice, 'id' | 'home_id' | 'number' | 'status' | 'due_date' | 'sent_at' | 'total_pence'>[]) {
+  for (const i of (inv ?? []) as unknown as (Pick<Invoice, 'id' | 'home_id' | 'number' | 'status' | 'due_date' | 'sent_at' | 'total_pence'> & { venues: { name: string } | null })[]) {
     const v = invoiceView(i, today);
+    const who = i.venues?.name ?? (i.home_id ? home(i.home_id)?.name : '') ?? '';
     if (v.view === 'overdue') {
       out.push({
         key: `od-${i.id}`, severity: v.daysOverdue > 14 ? 'urgent' : 'warning', href: `/invoices/${i.id}`,
         title: `${i.number} overdue by ${v.daysOverdue} day${v.daysOverdue === 1 ? '' : 's'}`,
-        detail: `${home(i.home_id)?.name ?? ''}: ${fmtMoney(i.total_pence)} was due ${fmtDate(i.due_date)}.`,
+        detail: `${who}: ${fmtMoney(i.total_pence)} was due ${fmtDate(i.due_date)}.`,
       });
     }
     if (!i.sent_at) {
-      out.push({ key: `ns-${i.id}`, severity: 'warning', href: `/invoices/${i.id}`, title: `${i.number} not sent yet`, detail: `${home(i.home_id)?.name ?? ''}: email it or mark it as sent.` });
+      out.push({ key: `ns-${i.id}`, severity: 'warning', href: `/invoices/${i.id}`, title: `${i.number} not sent yet`, detail: `${who}: email it or mark it as sent.` });
     }
   }
   const monthStart = `${today.slice(0, 8)}01`;
@@ -104,6 +106,14 @@ export async function getAlerts(supabase: SupabaseClient, settings: Settings): P
       key: 'to-bill', severity: 'info', href: '/invoices?view=to_bill',
       title: `${toBill.length} home${toBill.length === 1 ? '' : 's'} to invoice`,
       detail: 'Completed visits from earlier months, or licence recharges, not on an invoice yet.',
+    });
+  }
+  const screeningsToBill = await unbilledScreenings(supabase);
+  if (screeningsToBill.length) {
+    out.push({
+      key: 'to-bill-popups', severity: 'info', href: '/invoices?view=to_bill',
+      title: `${screeningsToBill.length} hired screening${screeningsToBill.length === 1 ? '' : 's'} to invoice`,
+      detail: `${[...new Set(screeningsToBill.map((x) => x.venueName))].join(', ')}: the screening has happened but the venue hasn’t been invoiced.`,
     });
   }
 

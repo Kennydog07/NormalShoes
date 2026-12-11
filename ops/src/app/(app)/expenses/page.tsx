@@ -7,6 +7,7 @@ import { categoryLabel, methodLabel, priceMileage, totalsByCategory } from '@/li
 import { fmtMoney } from '@/lib/domain/money';
 import { claimedMiles, unclaimedTrips, unrecordedLicencePayments } from '@/lib/expenses';
 import { requireUser } from '@/lib/supabase/server';
+import { screeningOptions } from '@/lib/popups';
 import type { Expense } from '@/lib/types';
 import { claimMileage, createExpense, recordLicencePayment } from './actions';
 import { ExpenseFields } from './expense-fields';
@@ -97,7 +98,7 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
         </div>
         <Card title="Add an expense" className="lg:order-2">
           <DraftForm action={createExpense} draftKey="expense:new" resetOnSuccess submitLabel="Save expense">
-            <ExpenseFields today={today} />
+            <ExpenseFields today={today} screenings={await screeningOptions(supabase)} />
           </DraftForm>
         </Card>
       </div>

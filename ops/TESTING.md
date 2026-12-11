@@ -217,6 +217,32 @@ First, in Supabase → SQL Editor, run `supabase/popups.sql` once. Then **Load d
 - [ ] Cancel a screening (a reason is needed), then delete it. Expect: only drafts and cancelled screenings can be deleted.
 - [ ] **Clear demo data**. Expect: the demo venues and screenings go; your own stay.
 
+## Pop-up cinema, Part 2: tickets, costs and profit
+
+First, in Supabase → SQL Editor, run `supabase/popup-money.sql` once. Then **Clear demo data** and **Load demo data** again (Settings) to get the demo ticket sales.
+
+### P5. Tickets
+- [ ] Open the confirmed Steyning screening. **Tickets and money**: 14 tickets sold of 100, one order struck through as refunded, ticket-site fees counted as a cost, a £24 posters cost, and the profit.
+- [ ] **Record sales by hand**: On the door, 3 tickets, £24. Expect: 17 sold.
+- [ ] **Import from ticketing site**: upload a TicketSource or Eventbrite orders export (CSV or Excel). Expect: a message with how many new orders and tickets. Import the same file again: nothing new, "already recorded".
+- [ ] Mark an order **Refunded**: the tickets and income drop. **Not refunded** puts it back.
+- [ ] Record a door sale bigger than the tickets on offer. Expect: a red "Too many tickets" warning (the sale is still kept: it happened).
+- [ ] On a hired screening, there's no tickets section: only the fee and the invoice.
+
+### P6. Costs and profit
+- [ ] **Record film fee** and **Record venue hire**: each adds an expense linked to the screening, worked out from the takings. Pressing again says it's already recorded.
+- [ ] **Expenses → Add an expense**: pick a **Pop-up screening**. Expect: it shows in that screening's costs.
+- [ ] **Reports → Pop-ups**: each screening with income, costs and profit, then tables by venue and by film.
+- [ ] **Reports → Profit and loss**: switch between **Whole business**, **Care homes** and **Pop-up cinema**. Expect: a blue note with the shared costs left out of the split, and a **Pop-up tickets** column. **Self Assessment** stays the whole business.
+
+### P7. Invoicing a venue
+- [ ] Make a **hired** screening in the past, confirm it and **Mark done**. Expect: **Invoices → To bill** lists it under "Pop-up screenings to invoice", and Today has an alert.
+- [ ] **Create invoice**: a draft to the venue opens, with one line at the agreed fee. Its PDF is addressed to the venue. (Don't issue it on real data: delete the draft.)
+- [ ] With the draft still there, try to move the screening's date. Expect: it refuses until the invoice is voided or deleted.
+
+### P8. Tidy up
+- [ ] **Clear demo data**. Expect: the demo sales and screenings go; your own stay.
+
 ## Reporting back
 
 For each problem, say which scenario it was, what you expected and what happened. A screenshot helps.

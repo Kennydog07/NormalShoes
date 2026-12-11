@@ -3,7 +3,7 @@ import { EXPENSE_CATEGORIES, PAYMENT_METHODS } from '@/lib/domain/invoicing';
 import { penceToInput } from '@/lib/domain/money';
 import type { Expense } from '@/lib/types';
 
-export function ExpenseFields({ e, today }: { e?: Expense; today: string }) {
+export function ExpenseFields({ e, today, screenings = [] }: { e?: Expense; today: string; screenings?: { id: string; label: string }[] }) {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
@@ -29,6 +29,14 @@ export function ExpenseFields({ e, today }: { e?: Expense; today: string }) {
         <Field label="Supplier" name="supplier"><input id="supplier" name="supplier" defaultValue={e?.supplier ?? ''} className="input" /></Field>
         <Field label="Miles (mileage only)" name="miles"><input id="miles" name="miles" inputMode="decimal" defaultValue={e?.miles != null ? String(e.miles) : ''} className="input" /></Field>
       </div>
+      {screenings.length > 0 && !e?.booking_id && !e?.licence_id && (
+        <Field label="Pop-up screening" name="event_id" hint="Link a pop-up cost (venue hire, film licence, posters) to its screening, so it shows in that screening’s profit.">
+          <select id="event_id" name="event_id" defaultValue={e?.event_id ?? ''} className="input">
+            <option value="">Not for one screening</option>
+            {screenings.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          </select>
+        </Field>
+      )}
       <Field label={e?.receipt_path ? 'Replace receipt' : 'Receipt'} name="receipt" hint="Take a photo or choose a PDF. If the save fails, choose it again.">
         <input id="receipt" name="receipt" type="file" accept="image/*,application/pdf" className="block w-full text-sm file:mr-3 file:min-h-11 file:rounded-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-700" />
       </Field>

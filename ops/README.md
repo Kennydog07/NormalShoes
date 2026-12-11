@@ -48,6 +48,9 @@ UK formats throughout: £ (stored as integer pence), DD/MM/YYYY, and "today" in 
 | TEN timing: a standard TEN needs 10 clear working days (not counting the day the council gets it, the event day, weekends or bank holidays); 5 to 9 is a late TEN; under 5 isn't valid. Today warns a week before the deadline | same (`tenTiming`) | |
 | **One diary**: a care-home booking and a pop-up screening can't overlap (get-in to clear-out), and nor can two screenings | form error | exclusion constraint `no_double_event`, triggers `bookings_no_event_clash`, `events_no_booking_clash` |
 | Only ticketed screenings go **on sale**, and listing text is only offered once the film licence is confirmed. Care-home visits are never advertised | `popups/[id]` | constraint `event_on_sale_ticketed` |
+| **Ticket sales** are entered by hand (door, card reader) or imported from a TicketSource or Eventbrite orders export on the screening page. Only order references, dates, numbers of tickets and amounts are kept, never buyers' names or emails. Re-importing a file skips orders already recorded. Sales are only for confirmed ticketed screenings; a cancelled one takes refunds only; a screening with sales can't be deleted. Red warning if tickets sold go over the tickets offered, the venue's capacity or the 499 TEN limit | `src/lib/domain/ticket-import.ts`, `popups/money-actions.ts` | trigger `check_ticket_sale`, `events_protect_sold`, unique index `ticket_sales_one_per_order` |
+| **Profit per screening**: ticket income (refunds left out) or the hire fee, less ticket-site fees and the expenses linked to it (film fee, venue hire, posters…). **Reports → Pop-ups** adds it up by venue and by film. **Reports** can show the whole business, care homes or pop-ups; costs not tied to either (insurance, phone…) are left out of both and shown separately. The **Self Assessment summary is always the whole business** | `src/lib/domain/popups.ts` (`eventMoney`), `reports.ts` (`forVenture`) | `expenses.event_id` |
+| A **hired** screening is invoiced to the venue through Invoices, once it's marked done, at most once on a live invoice. Invoiced screenings can't be moved, cancelled or reopened until the invoice is voided | `popups/money-actions.ts` (`invoiceVenue`) | `invoices.venue_id`, check `invoice_one_customer`, triggers `check_invoice_line`, `events_protect_invoiced` |
 | Only Callum can read or write anything | | RLS on every table: `owner_id = auth.uid()`; storage limited to his own folder |
 | Nothing public | every route needs sign-in (`src/proxy.ts`); `noindex` headers and `robots.txt` | private bucket; files only via 60-second signed URLs |
 
@@ -57,7 +60,7 @@ Bookings and licences belong to the **home**, not the client record. A free tast
 
 1. Create a project at supabase.com and choose the **London (eu-west-2)** region.
 2. Apply the migrations in `supabase/migrations/`, in filename order. Use either:
-   - the **SQL editor**: paste `supabase/setup.sql` (all migrations in one file) and run it. **Upgrading an existing project?** Run only the upgrades you haven't run yet, once each, in order: `supabase/phase2.sql`, `supabase/phase3.sql`, `supabase/phase4.sql`, `supabase/lead-import.sql`, then `supabase/popups.sql`; or
+   - the **SQL editor**: paste `supabase/setup.sql` (all migrations in one file) and run it. **Upgrading an existing project?** Run only the upgrades you haven't run yet, once each, in order: `supabase/phase2.sql`, `supabase/phase3.sql`, `supabase/phase4.sql`, `supabase/lead-import.sql`, `supabase/popups.sql`, then `supabase/popup-money.sql`; or
    - the CLI (installed as a dev dependency):
      ```bash
      npx supabase login

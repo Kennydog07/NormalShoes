@@ -281,3 +281,66 @@ export function listingText(x: {
   if (x.access) lines.push(x.access);
   return lines.join('\n');
 }
+
+// ---------------------------------------------------------------------------
+// Money per screening (Part 2)
+// ---------------------------------------------------------------------------
+export interface SaleLike { quantity: number; gross_pence: number; fees_pence: number; refunded: boolean }
+export interface CostLike { category: string; amount_pence: number }
+
+export interface EventMoney {
+  ticketsSold: number;
+  /** Ticketed: what buyers paid (refunds left out). Hired: the venue's fee, invoiced or expected. */
+  income: number;
+  ticketFees: number;
+  costs: number;
+  costsByCategory: Record<string, number>;
+  profit: number;
+  /** Hired screenings: is the fee on a live invoice yet? */
+  invoiced: boolean;
+}
+
+/**
+ * The money for one screening. Ticket-site fees are a cost. For a hired screening the income is the
+ * invoiced amount once it's on a live invoice, otherwise the agreed fee.
+ */
+export function eventMoney(
+  e: { kind: EventKind; hire_fee_pence: number | null },
+  sales: SaleLike[],
+  costs: CostLike[],
+  invoicedPence: number | null,
+): EventMoney {
+  const live = sales.filter((s) => !s.refunded);
+  const ticketsSold = live.reduce((n, s) => n + s.quantity, 0);
+  const income = e.kind === 'ticketed' ? live.reduce((n, s) => n + s.gross_pence, 0) : invoicedPence ?? e.hire_fee_pence ?? 0;
+  const ticketFees = live.reduce((n, s) => n + s.fees_pence, 0);
+  const costsByCategory: Record<string, number> = {};
+  for (const c of costs) costsByCategory[c.category] = (costsByCategory[c.category] ?? 0) + c.amount_pence;
+  const costTotal = costs.reduce((n, c) => n + c.amount_pence, 0);
+  return { ticketsSold, income, ticketFees, costs: costTotal, costsByCategory, profit: income - ticketFees - costTotal, invoiced: invoicedPence != null };
+}
+
+export type SalesWarning = { code: 'over_capacity' | 'over_ten' | 'over_venue'; message: string };
+
+/** More tickets sold than offered, than the venue holds, or than a TEN allows. */
+export function salesWarnings(sold: number, e: { capacity: number | null; permission: EventPermission }, venueCapacity: number | null): SalesWarning[] {
+  const out: SalesWarning[] = [];
+  if (e.permission === 'ten' && sold > TEN_MAX_PEOPLE) out.push({ code: 'over_ten', message: `${sold} tickets sold, but a Temporary Event Notice allows at most ${TEN_MAX_PEOPLE} people, staff included.` });
+  if (venueCapacity != null && sold > venueCapacity) out.push({ code: 'over_venue', message: `${sold} tickets sold, but the venue holds ${venueCapacity}.` });
+  else if (e.capacity != null && sold > e.capacity) out.push({ code: 'over_capacity', message: `${sold} tickets sold, more than the ${e.capacity} on offer.` });
+  return out;
+}
+
+export interface LeagueRow { key: string; label: string; screenings: number; tickets: number; income: number; profit: number }
+
+/** Screenings added up by venue or by film, most profitable first. */
+export function league<T extends { money: EventMoney }>(rows: T[], keyOf: (r: T) => [string, string]): LeagueRow[] {
+  const by = new Map<string, LeagueRow>();
+  for (const r of rows) {
+    const [key, label] = keyOf(r);
+    const row = by.get(key) ?? { key, label, screenings: 0, tickets: 0, income: 0, profit: 0 };
+    row.screenings++; row.tickets += r.money.ticketsSold; row.income += r.money.income; row.profit += r.money.profit;
+    by.set(key, row);
+  }
+  return [...by.values()].sort((a, b) => b.profit - a.profit);
+}

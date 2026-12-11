@@ -3,7 +3,8 @@ import { getSettings } from '@/lib/data';
 import { fmtDate, fmtMonth, isoDate, todayLondon, ukTaxYear } from '@/lib/domain/dates';
 import { categoryLabel, PAYMENT_METHODS } from '@/lib/domain/invoicing';
 import { licenceStatus, rechargeAmount } from '@/lib/domain/licence';
-import { incomeDate, plCsv, pounds, profitAndLoss, SA103_HEADINGS, toCsv, type Basis, type Cell } from '@/lib/domain/reports';
+import { forVenture, incomeDate, plCsv, pounds, profitAndLoss, SA103_HEADINGS, toCsv, type Basis, type Cell, type Venture } from '@/lib/domain/reports';
+import { sourceLabel } from '@/lib/domain/ticket-import';
 import { licenceRows, plData, transactions } from '@/lib/report-data';
 import { supabaseServer } from '@/lib/supabase/server';
 
@@ -28,9 +29,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ file: st
   let body: string;
   let name: string;
   if (file === 'pl.csv') {
-    const d = await plData(supabase, ty.start, ty.end);
-    body = plCsv(profitAndLoss(startYear, basis, d.invoices, d.lines, d.expenses), fmtMonth);
-    name = `profit-and-loss-${ty.label}-${basis}.csv`;
+    const v = sp.get('v');
+    const venture: Venture = v === 'care' || v === 'popup' ? v : 'all';
+    const d = forVenture(await plData(supabase, ty.start, ty.end), venture);
+    const label = venture === 'care' ? 'Care homes' : venture === 'popup' ? 'Pop-up cinema' : undefined;
+    body = plCsv(profitAndLoss(startYear, basis, d.invoices, d.lines, d.expenses, d.sales), fmtMonth, label);
+    name = `profit-and-loss-${ty.label}-${basis}${venture === 'all' ? '' : `-${venture}`}.csv`;
   } else if (file === 'transactions.csv') {
     const t = await transactions(supabase, ty.start, ty.end);
     const rows: (Cell[] & { 0: string })[] = [];
@@ -38,13 +42,23 @@ export async function GET(req: Request, { params }: { params: Promise<{ file: st
       // Issued in the year or paid in it: list it once, with both dates, and say which basis counts it here.
       const cash = incomeDate(inv, 'cash'); const invoiced = incomeDate(inv, 'invoiced');
       const inYear = (d: string | null) => Boolean(d && d >= ty.start && d <= ty.end);
-      rows.push([invoiced ?? cash ?? '', 'Income', inv.number ?? '', inv.homes?.name ?? '', 'Turnover', 'Invoice',
+      rows.push([invoiced ?? cash ?? '', 'Income', inv.number ?? '', inv.venues?.name ?? inv.homes?.name ?? '', 'Turnover', inv.venues ? 'Invoice (pop-up hire)' : 'Invoice',
         fmtDate(inv.issue_date), fmtDate(inv.paid_on), methodLabel(inv.paid_method), pounds(inv.total_pence),
         inYear(cash) ? 'yes' : 'no', inYear(invoiced) ? 'yes' : 'no', inv.is_demo ? 'demo' : '']);
     }
     for (const e of t.expenses) {
       rows.push([e.spent_on, 'Expense', e.description + (e.miles ? ` (${e.miles} miles)` : ''), e.supplier ?? '', SA103_HEADINGS[e.category], categoryLabel(e.category),
         fmtDate(e.spent_on), '', methodLabel(e.method), pounds(-e.amount_pence), 'yes', 'yes', e.is_demo ? 'demo' : '']);
+    }
+    for (const s of t.sales) {
+      const ev = s.events;
+      const what = `${s.quantity} ticket${s.quantity === 1 ? '' : 's'}${ev ? `: ${ev.title ?? ev.films?.title ?? 'Screening'} ${fmtDate(ev.event_date)}` : ''}${s.reference ? ` (${s.reference})` : ''}`;
+      rows.push([s.sold_on, 'Income', s.refunded ? `${what}, refunded (not counted)` : what, sourceLabel(s.source), 'Turnover', `Pop-up tickets, ${ev?.venues?.name ?? ''}`.replace(/, $/, ''),
+        fmtDate(s.sold_on), fmtDate(s.sold_on), sourceLabel(s.source), pounds(s.refunded ? 0 : s.gross_pence), 'yes', 'yes', s.is_demo ? 'demo' : '']);
+      if (s.fees_pence && !s.refunded) {
+        rows.push([s.sold_on, 'Expense', `Ticketing fees: ${what}`, sourceLabel(s.source), SA103_HEADINGS.ticketing_fees, 'Ticketing fees',
+          fmtDate(s.sold_on), '', sourceLabel(s.source), pounds(-s.fees_pence), 'yes', 'yes', s.is_demo ? 'demo' : '']);
+      }
     }
     rows.sort((a, b) => a[0].localeCompare(b[0]));
     body = toCsv([

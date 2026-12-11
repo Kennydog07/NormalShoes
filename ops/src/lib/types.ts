@@ -261,7 +261,9 @@ export const filmLabel = (f: Pick<Film, 'title' | 'year'>) => (f.year ? `${f.tit
 // ---------------------------------------------------------------------------
 export interface Invoice {
   id: string;
-  home_id: string;
+  /** A care home, or (for a hired pop-up screening) a venue: exactly one is set. */
+  home_id: string | null;
+  venue_id: string | null;
   number: string | null;
   status: 'draft' | 'issued' | 'paid' | 'void';
   issue_date: ISODate | null;
@@ -289,6 +291,7 @@ export interface InvoiceLine {
   kind: 'visit' | 'licence_recharge' | 'other';
   booking_id: string | null;
   licence_id: string | null;
+  event_id: string | null;
   description: string;
   quantity: number;
   unit_pence: number;
@@ -307,6 +310,7 @@ export interface Expense {
   receipt_path: string | null;
   booking_id: string | null;
   licence_id: string | null;
+  event_id: string | null;
   miles: number | null;
   notes: string | null;
   is_demo: boolean;
@@ -440,6 +444,13 @@ export interface PopEvent {
   ten_accepted_on: ISODate | null;
   notes: string | null;
   is_demo: boolean;
+}
+
+/** Who an invoice is to: a care home, or a venue for a hired pop-up screening. */
+export function invoiceCustomer(inv: { homes?: Home | null; venues?: Venue | null; venue_id?: string | null; home_id?: string | null }): { name: string; address: string; email: string | null; href: string | null; kind: 'home' | 'venue' } {
+  if (inv.venues) return { name: inv.venues.name, address: venueAddress(inv.venues), email: inv.venues.email, href: `/popups/venues/${inv.venues.id}`, kind: 'venue' };
+  if (inv.homes) return { name: inv.homes.name, address: homeAddress(inv.homes), email: inv.homes.email, href: null, kind: 'home' };
+  return { name: inv.venue_id ? 'Unknown venue' : 'Unknown home', address: '', email: null, href: null, kind: inv.venue_id ? 'venue' : 'home' };
 }
 
 export function venueAddress(v: Pick<Venue, 'address_line1' | 'address_line2' | 'town' | 'postcode'>): string {

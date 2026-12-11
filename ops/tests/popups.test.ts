@@ -107,3 +107,95 @@ describe('listing text', () => {
     expect(t.split('\n')[1]).toBe('Saturday 12 June 2027, film starts 19:30 (doors 19:00)');
   });
 });
+
+import { eventMoney, league, salesWarnings } from '@/lib/domain/popups';
+import { dateCell, moneyCell, newOrders, parseTicketSheet } from '@/lib/domain/ticket-import';
+
+describe('money per screening', () => {
+  const sales = [
+    { quantity: 2, gross_pence: 1600, fees_pence: 120, refunded: false },
+    { quantity: 3, gross_pence: 2400, fees_pence: 180, refunded: false },
+    { quantity: 1, gross_pence: 800, fees_pence: 60, refunded: true },
+  ];
+  it('ticketed: takings less refunds, fees and costs', () => {
+    const m = eventMoney({ kind: 'ticketed', hire_fee_pence: null }, sales, [{ category: 'film_hire', amount_pence: 1400 }, { category: 'venue_hire', amount_pence: 500 }], null);
+    expect(m).toMatchObject({ ticketsSold: 5, income: 4000, ticketFees: 300, costs: 1900, profit: 1800, invoiced: false });
+    expect(m.costsByCategory).toEqual({ film_hire: 1400, venue_hire: 500 });
+  });
+  it('hired: the agreed fee until invoiced, then the invoiced amount', () => {
+    expect(eventMoney({ kind: 'hired', hire_fee_pence: 30000 }, [], [], null)).toMatchObject({ income: 30000, invoiced: false });
+    expect(eventMoney({ kind: 'hired', hire_fee_pence: 30000 }, [], [{ category: 'film_hire', amount_pence: 9500 }], 32000)).toMatchObject({ income: 32000, profit: 22500, invoiced: true });
+  });
+  it('warns when more are sold than allowed', () => {
+    expect(salesWarnings(60, { capacity: 60, permission: 'venue_licence' }, 80)).toEqual([]);
+    expect(salesWarnings(61, { capacity: 60, permission: 'venue_licence' }, 80).map((w) => w.code)).toEqual(['over_capacity']);
+    expect(salesWarnings(81, { capacity: 60, permission: 'venue_licence' }, 80).map((w) => w.code)).toEqual(['over_venue']);
+    expect(salesWarnings(500, { capacity: 500, permission: 'ten' }, 600).map((w) => w.code)).toEqual(['over_ten']);
+  });
+  it('league tables add up by venue', () => {
+    const m = (income: number, profit: number, ticketsSold = 10) => ({ ticketsSold, income, ticketFees: 0, costs: 0, costsByCategory: {}, profit, invoiced: false });
+    const rows = [{ v: 'a', money: m(100, 50) }, { v: 'b', money: m(300, 200) }, { v: 'a', money: m(100, 40) }];
+    expect(league(rows, (r) => [r.v, r.v.toUpperCase()])).toEqual([
+      { key: 'b', label: 'B', screenings: 1, tickets: 10, income: 300, profit: 200 },
+      { key: 'a', label: 'A', screenings: 2, tickets: 20, income: 200, profit: 90 },
+    ]);
+  });
+});
+
+describe('ticket import', () => {
+  const today = '2027-06-01';
+  it('reads money and dates in the usual formats', () => {
+    expect(moneyCell('£8.00')).toBe(800);
+    expect(moneyCell('8.5 GBP')).toBe(850);
+    expect(moneyCell('(7.50)')).toBe(750);
+    expect(moneyCell('-1,234.56')).toBe(123456);
+    expect(moneyCell('free')).toBeNull();
+    expect(dateCell('2027-05-14 19:02:11')).toBe('2027-05-14');
+    expect(dateCell('14/05/2027 19:02')).toBe('2027-05-14');
+    expect(dateCell('14 May 2027')).toBe('2027-05-14');
+    expect(dateCell('Fri, 14 May 2027')).toBe('2027-05-14');
+    expect(dateCell('May 14, 2027')).toBe('2027-05-14');
+    expect(dateCell('46521')).toBe('2027-05-14');
+    expect(dateCell('soon')).toBeNull();
+  });
+  it('Eventbrite attendee export: one row per ticket, grouped by order, fees added up, refunds marked', () => {
+    const rows = [
+      ['Order #', 'Order Date', 'First Name', 'Email', 'Quantity', 'Ticket Type', 'Total Paid', 'Eventbrite Fees', 'Eventbrite Payment Processing', 'Attendee Status', 'Event Name'],
+      ['1001', '2027-05-14 19:02:11', 'Ann', 'ann@x.example', '1', 'General', '8.00', '0.79', '0.24', 'Attending', 'Summer Film'],
+      ['1001', '2027-05-14 19:02:11', 'Ann', 'ann@x.example', '1', 'General', '8.00', '0.79', '0.24', 'Attending', 'Summer Film'],
+      ['1002', '2027-05-20 08:00:00', 'Bob', 'bob@x.example', '1', 'General', '8.00', '0.79', '0.24', 'Refunded', 'Summer Film'],
+    ];
+    const r = parseTicketSheet([{ name: 'Sheet1', rows }], today);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.source).toBe('eventbrite');
+    expect(r.events).toEqual(['Summer Film']);
+    expect(r.orders).toEqual([
+      { reference: '1001', sold_on: '2027-05-14', quantity: 2, gross_pence: 1600, fees_pence: 206, refunded: false },
+      { reference: '1002', sold_on: '2027-05-20', quantity: 1, gross_pence: 800, fees_pence: 103, refunded: true },
+    ]);
+    // Names and emails are never kept.
+    expect(JSON.stringify(r)).not.toContain('ann@');
+  });
+  it('TicketSource booking export with a title row above the headers and a totals row', () => {
+    const rows = [
+      ['Bookings for Summer Film'],
+      ['Booking Reference', 'Booking Date', 'Tickets', 'Total', 'Booking Fee', 'Status'],
+      ['TS-AB12', '14/05/2027 19:02', '3', '£24.00', '£1.20', 'Confirmed'],
+      ['TS-AB13', '', '1', '£8.00', '£0.40', 'Cancelled'],
+      ['Total', '', '4', '£32.00', '£1.60', ''],
+    ];
+    const r = parseTicketSheet([{ name: 'Bookings', rows }], today);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.source).toBe('ticketsource');
+    expect(r.orders).toEqual([
+      { reference: 'TS-AB12', sold_on: '2027-05-14', quantity: 3, gross_pence: 2400, fees_pence: 120, refunded: false },
+      { reference: 'TS-AB13', sold_on: today, quantity: 1, gross_pence: 800, fees_pence: 40, refunded: true },
+    ]);
+    expect(r.undatedRows).toBe(1);
+    expect(r.skippedRows).toBe(1);
+    expect(newOrders(r.orders, new Set(['TS-AB12']))).toMatchObject({ already: 1, fresh: [{ reference: 'TS-AB13' }] });
+  });
+  it('explains a file it can’t read', () => {
+    expect(parseTicketSheet([{ name: 'x', rows: [['Name', 'Email'], ['Ann', 'a@x']] }], today)).toHaveProperty('error');
+  });
+});

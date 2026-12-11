@@ -20,9 +20,47 @@ export interface PlInvoice {
   paid_on: ISODate | null;
   total_pence: number;
   is_demo?: boolean;
+  /** Set when the invoice is to a venue (a hired pop-up screening). */
+  venue_id?: string | null;
 }
 export interface PlLine { invoice_id: string; kind: 'visit' | 'licence_recharge' | 'other'; amount_pence: number }
-export interface PlExpense { spent_on: ISODate; category: ExpenseCategory; amount_pence: number; is_demo?: boolean }
+export interface PlExpense {
+  spent_on: ISODate; category: ExpenseCategory; amount_pence: number; is_demo?: boolean;
+  booking_id?: string | null; licence_id?: string | null; event_id?: string | null;
+}
+/**
+ * A pop-up ticket sale. Its income counts on the day of the sale under both bases (the buyer has
+ * paid; the ticketing site holds the money until it pays out), and the site's fee is an expense.
+ */
+export interface PlSale { sold_on: ISODate; gross_pence: number; fees_pence: number; refunded?: boolean; is_demo?: boolean }
+
+/** Which part of the business an item belongs to. Shared costs (insurance, phone…) belong to neither. */
+export type Venture = 'all' | 'care' | 'popup';
+const POPUP_CATEGORIES: readonly string[] = ['venue_hire', 'film_hire', 'ticketing_fees', 'advertising'];
+const CARE_CATEGORIES: readonly string[] = ['licence'];
+export function invoiceVenture(i: Pick<PlInvoice, 'venue_id'>): 'care' | 'popup' {
+  return i.venue_id ? 'popup' : 'care';
+}
+export function expenseVenture(e: PlExpense): 'care' | 'popup' | 'shared' {
+  if (e.event_id || POPUP_CATEGORIES.includes(e.category)) return 'popup';
+  if (e.booking_id || e.licence_id || CARE_CATEGORIES.includes(e.category)) return 'care';
+  return 'shared';
+}
+
+/** Keep one venture's income and direct costs. Shared costs are left out and totalled, so they can be shown alongside. */
+export function forVenture<D extends { invoices: PlInvoice[]; lines: PlLine[]; expenses: PlExpense[]; sales: PlSale[] }>(d: D, venture: Venture): D & { sharedCosts: number } {
+  if (venture === 'all') return { ...d, sharedCosts: 0 };
+  const invoices = d.invoices.filter((i) => invoiceVenture(i) === venture);
+  const ids = new Set(invoices.map((i) => i.id));
+  return {
+    ...d,
+    invoices,
+    lines: d.lines.filter((l) => ids.has(l.invoice_id)),
+    expenses: d.expenses.filter((e) => expenseVenture(e) === venture),
+    sales: venture === 'popup' ? d.sales : [],
+    sharedCosts: d.expenses.filter((e) => expenseVenture(e) === 'shared').reduce((n, e) => n + e.amount_pence, 0),
+  };
+}
 
 export interface PlMonth {
   start: ISODate;
@@ -30,6 +68,8 @@ export interface PlMonth {
   visits: number;
   recharges: number;
   otherIncome: number;
+  /** Pop-up ticket sales (refunds left out). */
+  tickets: number;
   income: number;
   /** Expenses by category. */
   byCategory: Partial<Record<ExpenseCategory, number>>;
@@ -53,14 +93,14 @@ export function incomeDate(inv: PlInvoice, basis: Basis): ISODate | null {
   return inv.status === 'issued' || inv.status === 'paid' ? inv.issue_date : null;
 }
 
-const emptyMonth = (start: ISODate): PlMonth => ({ start, visits: 0, recharges: 0, otherIncome: 0, income: 0, byCategory: {}, expenses: 0, profit: 0 });
+const emptyMonth = (start: ISODate): PlMonth => ({ start, visits: 0, recharges: 0, otherIncome: 0, tickets: 0, income: 0, byCategory: {}, expenses: 0, profit: 0 });
 
 /**
  * Monthly profit and loss for the UK tax year starting 6 April of startYear. Months run as calendar
  * months, except that the first holds 6-30 April and an extra row (April 1-5 of the next year) is
  * folded into the last, so the twelve rows add up to the tax year exactly.
  */
-export function profitAndLoss(startYear: number, basis: Basis, invoices: PlInvoice[], lines: PlLine[], expenses: PlExpense[]): ProfitAndLoss {
+export function profitAndLoss(startYear: number, basis: Basis, invoices: PlInvoice[], lines: PlLine[], expenses: PlExpense[], sales: PlSale[] = []): ProfitAndLoss {
   const taxYear = ukTaxYear(isoDate(startYear, 4, 6));
   const months = Array.from({ length: 12 }, (_, i) => emptyMonth(addMonths(isoDate(startYear, 4, 1), i)));
   const monthIndex = (d: ISODate) => {
@@ -95,10 +135,22 @@ export function profitAndLoss(startYear: number, basis: Basis, invoices: PlInvoi
     m.byCategory[e.category] = (m.byCategory[e.category] ?? 0) + e.amount_pence;
     m.expenses += e.amount_pence;
   }
+  for (const t of sales) {
+    const i = t.refunded ? -1 : monthIndex(t.sold_on);
+    if (i < 0) continue;
+    includesDemo ||= Boolean(t.is_demo);
+    const m = months[i];
+    m.tickets += t.gross_pence;
+    m.income += t.gross_pence;
+    if (t.fees_pence) {
+      m.byCategory.ticketing_fees = (m.byCategory.ticketing_fees ?? 0) + t.fees_pence;
+      m.expenses += t.fees_pence;
+    }
+  }
   const total = emptyMonth(taxYear.start);
   for (const m of months) {
     m.profit = m.income - m.expenses;
-    total.visits += m.visits; total.recharges += m.recharges; total.otherIncome += m.otherIncome; total.income += m.income;
+    total.visits += m.visits; total.recharges += m.recharges; total.otherIncome += m.otherIncome; total.tickets += m.tickets; total.income += m.income;
     for (const [k, v] of Object.entries(m.byCategory) as [ExpenseCategory, number][]) total.byCategory[k] = (total.byCategory[k] ?? 0) + v;
     total.expenses += m.expenses;
   }
@@ -124,6 +176,10 @@ export const SA103_HEADINGS: Record<ExpenseCategory, string> = {
   bank_fees: 'Bank, credit card and other financial charges',
   equipment: 'Equipment (cash basis expense, or capital allowances)',
   licence: 'Other allowable business expenses',
+  venue_hire: 'Rent, rates, power and insurance costs',
+  film_hire: 'Other allowable business expenses',
+  advertising: 'Advertising costs',
+  ticketing_fees: 'Bank, credit card and other financial charges',
   films_media: 'Other allowable business expenses',
   dbs: 'Other allowable business expenses',
   training: 'Other allowable business expenses',
@@ -169,15 +225,15 @@ export function toCsv(rows: Cell[][], { guardFormulas = true }: { guardFormulas?
 /** Pence as pounds for a CSV: 14900 → 149.00 (a number, so spreadsheets can sum it). */
 export const pounds = (pence: number | null | undefined): number | null => (pence == null ? null : Math.round(pence) / 100);
 
-export function plCsv(pl: ProfitAndLoss, monthLabel: (d: ISODate) => string): string {
+export function plCsv(pl: ProfitAndLoss, monthLabel: (d: ISODate) => string, ventureLabel?: string): string {
   const cats = (Object.keys(SA103_HEADINGS) as ExpenseCategory[]).filter((c) => pl.total.byCategory[c]);
   const row = (label: string, m: PlMonth): Cell[] => [
-    label, pounds(m.visits), pounds(m.recharges), pounds(m.otherIncome), pounds(m.income),
+    label, pounds(m.visits), pounds(m.recharges), pounds(m.tickets), pounds(m.otherIncome), pounds(m.income),
     ...cats.map((c) => pounds(m.byCategory[c] ?? 0)), pounds(m.expenses), pounds(m.profit),
   ];
   return toCsv([
-    [`Profit and loss, tax year ${pl.taxYear.label} (${pl.basis === 'cash' ? 'cash basis: income when paid' : 'invoiced basis: income when issued'})`],
-    ['Month', 'Visits', 'Licence recharges', 'Other income', 'Total income', ...cats.map(categoryLabel), 'Total expenses', 'Profit'],
+    [`Profit and loss, tax year ${pl.taxYear.label} (${pl.basis === 'cash' ? 'cash basis: income when paid' : 'invoiced basis: income when issued'}; ticket sales count on the day sold)${ventureLabel ? `. ${ventureLabel} only, without shared costs: not for your tax return` : ''}`],
+    ['Month', 'Visits', 'Licence recharges', 'Pop-up tickets', 'Other income', 'Total income', ...cats.map(categoryLabel), 'Total expenses', 'Profit'],
     ...pl.months.map((m) => row(monthLabel(m.start), m)),
     row('Total', pl.total),
     [],
@@ -255,7 +311,7 @@ export function licenceReport(licences: ReportLicence[], today: ISODate, warnDay
 }
 
 /** Income and expenses for each calendar month starting at the given month starts, on the chosen basis. */
-export function monthlyMoney(monthStarts: ISODate[], basis: Basis, invoices: PlInvoice[], expenses: PlExpense[]) {
+export function monthlyMoney(monthStarts: ISODate[], basis: Basis, invoices: PlInvoice[], expenses: PlExpense[], sales: PlSale[] = []) {
   const idx = (d: ISODate | null) => {
     if (!d) return -1;
     for (let i = monthStarts.length - 1; i >= 0; i--) if (d >= monthStarts[i]) return d < addMonths(monthStarts[i], 1) ? i : -1;
@@ -264,14 +320,16 @@ export function monthlyMoney(monthStarts: ISODate[], basis: Basis, invoices: PlI
   const out = monthStarts.map((start) => ({ start, income: 0, expenses: 0, profit: 0 }));
   for (const inv of invoices) { const i = idx(incomeDate(inv, basis)); if (i >= 0) out[i].income += inv.total_pence; }
   for (const e of expenses) { const i = idx(e.spent_on); if (i >= 0) out[i].expenses += e.amount_pence; }
+  for (const t of sales) { const i = t.refunded ? -1 : idx(t.sold_on); if (i >= 0) { out[i].income += t.gross_pence; out[i].expenses += t.fees_pence; } }
   for (const m of out) m.profit = m.income - m.expenses;
   return out;
 }
 
 /** Sums income and expenses over a date range (inclusive) on the chosen basis. */
-export function moneyBetween(start: ISODate, end: ISODate, basis: Basis, invoices: PlInvoice[], expenses: PlExpense[]) {
+export function moneyBetween(start: ISODate, end: ISODate, basis: Basis, invoices: PlInvoice[], expenses: PlExpense[], sales: PlSale[] = []) {
   const inR = (d: ISODate | null) => Boolean(d && d >= start && d <= end);
-  const income = invoices.filter((i) => inR(incomeDate(i, basis))).reduce((s, i) => s + i.total_pence, 0);
-  const spent = expenses.filter((e) => inR(e.spent_on)).reduce((s, e) => s + e.amount_pence, 0);
+  const sold = sales.filter((t) => !t.refunded && inR(t.sold_on));
+  const income = invoices.filter((i) => inR(incomeDate(i, basis))).reduce((s, i) => s + i.total_pence, 0) + sold.reduce((s, t) => s + t.gross_pence, 0);
+  const spent = expenses.filter((e) => inR(e.spent_on)).reduce((s, e) => s + e.amount_pence, 0) + sold.reduce((s, t) => s + t.fees_pence, 0);
   return { income, expenses: spent, profit: income - spent };
 }

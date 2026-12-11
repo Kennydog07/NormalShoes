@@ -205,10 +205,20 @@ export async function loadDemoData(supabase: SupabaseClient) {
   ]).select('id, name')) as { id: string; name: string }[];
   const venue = (n: string) => venues.find((v) => v.name === n)!.id;
   const popFilm = (title: string) => films.find((f: { title: string }) => f.title === title)?.id ?? films[0].id;
-  t(await ins('events', [
+  const events = t(await ins('events', [
     { ...D, venue_id: venue('Steyning Centre'), film_id: popFilm('Singin\u2019 in the Rain'), event_date: nextWeekday(addDays(today, 8), 4), arrival_time: '18:00', start_time: '19:30', end_time: '22:30', kit_id: kit, kind: 'ticketed', ticket_price_pence: 800, capacity: 100, age_rating: 'U', licence_status: 'confirmed', licence_provider: 'Filmbank', licence_reference: 'DEMO-SL-2201', licence_min_fee_pence: 10000, licence_share_pct: 35, agreement_terms: '£90 hall hire, 6pm to 11pm. We stack the chairs. Bar run by the Friends of the Centre.', permission: 'venue_licence', status: 'confirmed' },
     { ...D, venue_id: venue('The Old Barn Garden'), film_id: popFilm('Paddington'), event_date: nextWeekday(addDays(today, 24), 5), arrival_time: '17:00', start_time: '20:30', end_time: '23:00', kind: 'ticketed', ticket_price_pence: 1000, capacity: 70, age_rating: 'PG', licence_status: 'applied', licence_provider: 'Filmbank', licence_min_fee_pence: 10000, licence_share_pct: 35, permission: 'ten', ten_council: 'Horsham District Council', status: 'draft' },
+  ]).select('id, status')) as { id: string; status: string }[];
+  // Early sales for the confirmed screening: online orders (references only, never buyers' names) and a refund.
+  const steyning = events.find((e) => e.status === 'confirmed')!.id;
+  const sale = (ref: string, daysAgo: number, qty: number, refunded = false) => ({
+    ...D, event_id: steyning, source: 'ticketsource', reference: ref, sold_on: addDays(today, -daysAgo), quantity: qty,
+    gross_pence: qty * 800, fees_pence: Math.round(qty * 800 * 0.05), refunded,
+  });
+  t(await ins('ticket_sales', [
+    sale('DEMO-TS-1001', 12, 2), sale('DEMO-TS-1002', 10, 4), sale('DEMO-TS-1003', 9, 1, true), sale('DEMO-TS-1004', 6, 6), sale('DEMO-TS-1005', 3, 2),
   ]));
+  t(await ins('expenses', { ...D, spent_on: addDays(today, -14), category: 'advertising', description: 'A3 posters for the Steyning screening', supplier: 'Demo Print Shop', method: 'card', amount_pence: 2400, event_id: steyning }));
 }
 
 function nextWeekday(from: string, wd: number) {
@@ -224,8 +234,8 @@ export async function clearDemoData(supabase: SupabaseClient) {
   if (r0.error) throw new Error(r0.error.message);
   const r00 = await supabase.from('expenses').delete().eq('is_demo', true);
   if (r00.error) throw new Error(r00.error.message);
-  // Pop-ups before kits, films and venues: events hold on to all three.
-  for (const table of ['events', 'venues']) {
+  // Pop-ups before kits, films and venues: events hold on to all three. Ticket sales go with their screening.
+  for (const table of ['ticket_sales', 'events', 'venues']) {
     const r = await supabase.from(table).delete().eq('is_demo', true);
     if (r.error) throw new Error(r.error.message);
   }

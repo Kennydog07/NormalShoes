@@ -38,6 +38,8 @@ async function expenseRow(supabase: SupabaseClient, fd: FormData, existing?: Exp
     spent_on, category, miles, amount_pence: amount, method,
     description: reqStr(fd, 'description', 'Description'),
     supplier: str(fd, 'supplier'), notes: str(fd, 'notes'),
+    // Only touch the screening link when the form offered it (it isn't shown for visit mileage or licences).
+    ...(fd.has('event_id') ? { event_id: str(fd, 'event_id') } : {}),
   };
 }
 

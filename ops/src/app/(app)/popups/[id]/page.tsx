@@ -1,17 +1,21 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ActionButton, DraftForm } from '@/components/draft-form';
-import { Alert, Card, Dl, PageHeader } from '@/components/ui';
+import { Alert, Card, Dl, Empty, Field, PageHeader } from '@/components/ui';
 import { getSettings } from '@/lib/data';
 import { fmtDate, fmtDateLong, fmtTime, todayLondon } from '@/lib/domain/dates';
 import { unsafeForVisit } from '@/lib/domain/kit-compliance';
 import { fmtMoney } from '@/lib/domain/money';
-import { ageCheckNote, estimateEvent, eventBlockers, listingText, tenTiming } from '@/lib/domain/popups';
+import { ageCheckNote, estimateEvent, eventBlockers, listingText, salesWarnings, tenTiming } from '@/lib/domain/popups';
+import { categoryLabel } from '@/lib/domain/invoicing';
+import { sourceLabel, TICKET_SOURCES } from '@/lib/domain/ticket-import';
+import { eventMoneyDetail } from '@/lib/popup-money';
 import { equipmentList } from '@/lib/kit';
 import { eventFormData, eventTitle, publicLiabilityDates } from '@/lib/popups';
 import { requireUser } from '@/lib/supabase/server';
 import { mapsUrl, venueAddress, type Film, type Kit, type PopEvent, type Venue } from '@/lib/types';
 import { cancelEvent, deleteEvent, removeEventFile, saveEvent, setEventStatus, uploadEventFile } from '../actions';
+import { addSale, deleteSale, invoiceVenue, recordEventCost, setSaleRefunded } from '../money-actions';
 import { EventBadge } from '../event-badge';
 import { EventForm, TenTimingText } from '../event-form';
 
@@ -136,6 +140,8 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         </Card>
       </div>
 
+      <Money />
+
       {e.status !== 'cancelled' && (
         <Card className="mt-5" title="Documents">
           <div className="grid gap-5 sm:grid-cols-2">
@@ -174,5 +180,115 @@ export default async function EventPage({ params, searchParams }: { params: Prom
         <div className="mt-5"><ActionButton action={deleteEvent.bind(null, id)} variant="danger" confirm="Delete this screening for good?">Delete screening</ActionButton></div>
       )}
     </>
+  );
+
+  async function Money() {
+    const m = await eventMoneyDetail(supabase, e!);
+    if (e!.status === 'draft' && !m.sales.length && !m.costs.length) return null;
+    const ticketed = e!.kind === 'ticketed';
+    const canSell = ticketed && ['confirmed', 'on_sale', 'done'].includes(e!.status);
+    const warnings = ticketed ? salesWarnings(m.money.ticketsSold, e!, v.capacity) : [];
+    const hasCost = (c: string) => m.costs.some((x) => x.category === c);
+    return (
+      <Card className="mt-5" title={ticketed ? 'Tickets and money' : 'Money'}>
+        {warnings.map((w) => <div key={w.code} className="mb-3"><Alert tone="red" title="Too many tickets">{w.message} Stop sales on the ticketing site.</Alert></div>)}
+        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {ticketed && <Stat label="Tickets sold" value={`${m.money.ticketsSold}${e!.capacity ? ` of ${e!.capacity}` : ''}`} />}
+          <Stat label={ticketed ? 'Ticket income' : (m.money.invoiced ? 'Invoiced' : 'Fee agreed')} value={fmtMoney(m.money.income)} />
+          <Stat label="Costs" value={fmtMoney(m.money.costs + m.money.ticketFees)} sub={m.money.ticketFees ? `incl. ${fmtMoney(m.money.ticketFees)} ticket fees` : undefined} />
+          <Stat label="Profit" value={fmtMoney(m.money.profit)} tone={m.money.profit < 0 ? 'text-red-700' : 'text-emerald-700'} />
+        </div>
+
+        {ticketed && (
+          <section className="mb-5">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-semibold">Sales</h3>
+              {canSell && <Link href={`/popups/${id}/sales`} className="inline-flex min-h-11 items-center rounded-lg border border-stone-300 bg-white px-4 text-sm font-semibold md:min-h-9">Import from ticketing site</Link>}
+            </div>
+            {m.sales.length === 0 ? <Empty>No tickets recorded yet.</Empty> : (
+              <div className="-mx-4 overflow-x-auto">
+                <table className="table">
+                  <thead><tr><th>Sold</th><th>Where</th><th className="text-right">Tickets</th><th className="text-right">Paid</th><th className="hidden text-right sm:table-cell">Fees</th><th><span className="sr-only">Actions</span></th></tr></thead>
+                  <tbody>
+                    {m.sales.map((x) => (
+                      <tr key={x.id} className={x.refunded ? 'text-stone-400 line-through' : ''}>
+                        <td>{fmtDate(x.sold_on)}</td>
+                        <td>{sourceLabel(x.source)}{x.reference && <div className="text-xs text-stone-500">{x.reference}</div>}{x.refunded && <div className="text-xs font-semibold text-amber-700 no-underline">Refunded</div>}</td>
+                        <td className="text-right tabular-nums">{x.quantity}</td>
+                        <td className="text-right tabular-nums">{fmtMoney(x.gross_pence)}</td>
+                        <td className="hidden text-right tabular-nums sm:table-cell">{fmtMoney(x.fees_pence)}</td>
+                        <td className="whitespace-nowrap text-right">
+                          <span className="inline-flex gap-2 no-underline">
+                            <ActionButton action={setSaleRefunded.bind(null, x.id, !x.refunded)}>{x.refunded ? 'Not refunded' : 'Refunded'}</ActionButton>
+                            {e!.status !== 'cancelled' && <ActionButton action={deleteSale.bind(null, x.id)} variant="danger" confirm="Delete this sale? Use “Refunded” if the buyer got their money back.">Delete</ActionButton>}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {canSell && (
+              <details className="mt-3">
+                <summary className="cursor-pointer text-sm font-semibold text-brand-700">+ Record sales by hand (door, cash, card reader)</summary>
+                <DraftForm action={addSale.bind(null, id)} draftKey={`sale:${id}`} resetOnSuccess submitLabel="Record sale" className="mt-3 space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field label="Where" name="source"><select id="source" name="source" defaultValue="door" className="input">{TICKET_SOURCES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select></Field>
+                    <Field label="Date sold" name="sold_on"><input id="sold_on" name="sold_on" type="date" max={today} defaultValue={e!.event_date <= today ? e!.event_date : today} className="input" required /></Field>
+                    <Field label="Tickets" name="quantity"><input id="quantity" name="quantity" inputMode="numeric" className="input" required /></Field>
+                    <Field label="Paid in total (£)" name="gross" hint={e!.ticket_price_pence != null ? `${fmtMoney(e!.ticket_price_pence)} each` : undefined}><input id="gross" name="gross" inputMode="decimal" className="input" required /></Field>
+                    <Field label="Fees (£)" name="fees" hint="Card reader or booking fees you paid."><input id="fees" name="fees" inputMode="decimal" className="input" /></Field>
+                    <Field label="Order reference" name="reference" hint="Optional. No buyer names."><input id="reference" name="reference" className="input" /></Field>
+                  </div>
+                </DraftForm>
+              </details>
+            )}
+          </section>
+        )}
+
+        <section className="mb-5">
+          <h3 className="mb-2 font-semibold">Costs</h3>
+          {m.costs.length === 0 ? <p className="text-sm text-stone-500">No costs linked yet. Link an expense to this screening when you add it under Expenses.</p> : (
+            <ul className="divide-y divide-stone-100 text-sm">
+              {m.costs.map((c) => (
+                <li key={c.id} className="flex justify-between gap-2 py-2">
+                  <span><Link href={`/expenses/${c.id}`} className="hover:underline">{c.description}</Link><span className="block text-xs text-stone-500">{categoryLabel(c.category)} · {fmtDate(c.spent_on)}</span></span>
+                  <span className="tabular-nums">{fmtMoney(c.amount_pence)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {(e!.status === 'confirmed' || e!.status === 'on_sale' || e!.status === 'done') && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {!hasCost('film_hire') && (e!.licence_min_fee_pence || e!.licence_share_pct) ? <ActionButton action={recordEventCost.bind(null, id, 'film')}>Record film fee</ActionButton> : null}
+              {ticketed && !hasCost('venue_hire') && v.hire_basis !== 'free' ? <ActionButton action={recordEventCost.bind(null, id, 'hire')}>Record venue hire</ActionButton> : null}
+              <Link href="/expenses" className="inline-flex min-h-11 items-center rounded-lg border border-stone-300 bg-white px-4 text-sm font-semibold md:min-h-9">Add another cost</Link>
+            </div>
+          )}
+        </section>
+
+        {!ticketed && (
+          <section>
+            <h3 className="mb-2 font-semibold">Invoice to the venue</h3>
+            {m.invoices.length > 0 ? (
+              <p className="text-sm">{m.invoices.map((i) => <Link key={i.id} href={`/invoices/${i.id}`} className="link mr-3">{i.number ?? 'Draft invoice'} ({i.status})</Link>)}</p>
+            ) : e!.status === 'done' ? (
+              <ActionButton action={invoiceVenue.bind(null, id)} variant="primary">Create invoice for {fmtMoney(e!.hire_fee_pence ?? 0)}</ActionButton>
+            ) : <p className="text-sm text-stone-500">Mark the screening as done after the show, then invoice {v.name} here.</p>}
+          </section>
+        )}
+      </Card>
+    );
+  }
+}
+
+function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: string }) {
+  return (
+    <div className="rounded-lg bg-stone-50 p-3">
+      <p className="text-xs uppercase tracking-wide text-stone-500">{label}</p>
+      <p className={`text-lg font-bold tabular-nums ${tone ?? ''}`}>{value}</p>
+      {sub && <p className="text-xs text-stone-500">{sub}</p>}
+    </div>
   );
 }

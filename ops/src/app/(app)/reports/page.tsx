@@ -7,7 +7,9 @@ import { addMonths, fmtDate, fmtMonth, fmtMonthShort, isoDate, startOfMonth, tod
 import { categoryLabel, EXPENSE_CATEGORIES, type ExpenseCategory } from '@/lib/domain/invoicing';
 import { licenceStatus, rechargeAmount } from '@/lib/domain/licence';
 import { fmtMoney, fmtMoneyShort } from '@/lib/domain/money';
-import { LICENCE_STATUSES, licenceReport, profitAndLoss, saSummary, visitsByHome, visitsByMonth, type Basis } from '@/lib/domain/reports';
+import { forVenture, LICENCE_STATUSES, licenceReport, profitAndLoss, saSummary, visitsByHome, visitsByMonth, type Basis, type Venture } from '@/lib/domain/reports';
+import { league } from '@/lib/domain/popups';
+import { eventMoneyRows } from '@/lib/popup-money';
 import { licenceRows, plData, visitRows } from '@/lib/report-data';
 import { requireUser } from '@/lib/supabase/server';
 
@@ -16,6 +18,7 @@ export const metadata = { title: 'Reports' };
 const TABS = [
   { key: 'pl', label: 'Profit and loss' },
   { key: 'visits', label: 'Visits' },
+  { key: 'popups', label: 'Pop-ups' },
   { key: 'licences', label: 'Licences' },
 ];
 
@@ -27,7 +30,13 @@ const stat = (label: string, value: string, note?: string) => (
   </div>
 );
 
-export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ tab?: string; ty?: string; basis?: string }> }) {
+const VENTURES: { key: Venture; label: string }[] = [
+  { key: 'all', label: 'Whole business' },
+  { key: 'care', label: 'Care homes' },
+  { key: 'popup', label: 'Pop-up cinema' },
+];
+
+export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ tab?: string; ty?: string; basis?: string; v?: string }> }) {
   const sp = await searchParams;
   const tab = TABS.some((t) => t.key === sp.tab) ? sp.tab! : 'pl';
   const { supabase } = await requireUser();
@@ -36,7 +45,8 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const startYear = /^\d{4}$/.test(sp.ty ?? '') ? Math.min(Number(sp.ty), current) : current;
   const ty = ukTaxYear(isoDate(startYear, 4, 6));
   const basis: Basis = sp.basis === 'invoiced' ? 'invoiced' : 'cash';
-  const q = (extra: Record<string, string | number>) => `/reports?${new URLSearchParams(Object.entries({ tab, ty: startYear, basis, ...extra }).map(([k, v]) => [k, String(v)]))}`;
+  const venture: Venture = VENTURES.some((x) => x.key === sp.v) ? (sp.v as Venture) : 'all';
+  const q = (extra: Record<string, string | number>) => `/reports?${new URLSearchParams(Object.entries({ tab, ty: startYear, basis, v: venture, ...extra }).map(([k, v]) => [k, String(v)]))}`;
 
   const yearPicker = (
     <nav className="mb-4 flex flex-wrap items-center gap-2" aria-label="Tax year">
@@ -57,13 +67,15 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       <Tabs active={tab} tabs={TABS.map((t) => ({ ...t, href: `/reports?tab=${t.key}&ty=${startYear}&basis=${basis}` }))} />
       {tab === 'pl' && <ProfitLoss />}
       {tab === 'visits' && <Visits />}
+      {tab === 'popups' && <Popups />}
       {tab === 'licences' && <Licences />}
     </>
   );
 
   async function ProfitLoss() {
-    const { invoices, lines, expenses } = await plData(supabase, ty.start, ty.end);
-    const pl = profitAndLoss(startYear, basis, invoices, lines, expenses);
+    const { invoices, lines, expenses, sales, sharedCosts } = forVenture(await plData(supabase, ty.start, ty.end), venture);
+    const pl = profitAndLoss(startYear, basis, invoices, lines, expenses, sales);
+    const ventureName = VENTURES.find((x) => x.key === venture)!.label;
     const cats = EXPENSE_CATEGORIES.map((c) => c.value as ExpenseCategory).filter((c) => pl.total.byCategory[c]);
     const sa = saSummary(pl);
     const monthName = (d: string, i: number) => (i === 11 ? `${fmtMonth(d)} (to 5 Apr)` : i === 0 ? `${fmtMonth(d)} (from 6th)` : fmtMonth(d));
@@ -71,6 +83,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     return (
       <div className="space-y-5">
         {yearPicker}
+        <nav className="flex flex-wrap gap-1 rounded-lg border border-stone-300 bg-white p-1 text-sm sm:w-fit" aria-label="Part of the business">
+          {VENTURES.map((x) => (
+            <Link key={x.key} href={q({ v: x.key })} aria-current={x.key === venture ? 'page' : undefined}
+              className={`inline-flex min-h-10 items-center rounded-md px-3 md:min-h-8 ${x.key === venture ? 'bg-brand-600 font-semibold text-white' : 'text-stone-600 hover:bg-stone-50'}`}>{x.label}</Link>
+          ))}
+        </nav>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav className="flex gap-1 rounded-lg border border-stone-300 bg-white p-1 text-sm" aria-label="Basis">
             {(['cash', 'invoiced'] as const).map((b) => (
@@ -81,14 +99,19 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             ))}
           </nav>
           <div className="flex flex-wrap gap-2 text-sm">
-            <a className="btn-secondary inline-flex min-h-11 items-center rounded-lg border border-stone-300 bg-white px-4 font-semibold md:min-h-9" href={`/reports/pl.csv?ty=${startYear}&basis=${basis}`}>Download P&amp;L (CSV)</a>
+            <a className="btn-secondary inline-flex min-h-11 items-center rounded-lg border border-stone-300 bg-white px-4 font-semibold md:min-h-9" href={`/reports/pl.csv?ty=${startYear}&basis=${basis}&v=${venture}`}>Download P&amp;L (CSV)</a>
             <a className="inline-flex min-h-11 items-center rounded-lg border border-stone-300 bg-white px-4 font-semibold md:min-h-9" href={`/reports/transactions.csv?ty=${startYear}`}>Every transaction (CSV)</a>
           </div>
         </div>
+        {venture !== 'all' && (
+          <Alert tone="blue" title={`${ventureName} only`}>
+            Its own income and direct costs. Shared costs such as insurance, phone and equipment ({fmtMoney(sharedCosts)} this tax year) aren’t split between the two, so use <Link className="underline" href={q({ v: 'all' })}>Whole business</Link> for your tax return.
+          </Alert>
+        )}
         {pl.includesDemo && <Alert tone="amber" title="Includes demo data">Clear the demo data in Settings before using these figures for your tax return.</Alert>}
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {stat('Income', fmtMoney(pl.total.income), basis === 'cash' ? 'Paid invoices' : 'Issued invoices')}
+          {stat('Income', fmtMoney(pl.total.income), `${basis === 'cash' ? 'Paid invoices' : 'Issued invoices'}${pl.total.tickets ? ' and ticket sales' : ''}`)}
           {stat('Expenses', fmtMoney(pl.total.expenses))}
           {stat('Profit', fmtMoney(pl.total.profit))}
           {stat(basis === 'cash' ? 'Issued, not yet paid' : 'Licence costs paid', basis === 'cash' ? fmtMoney(unpaid.reduce((s, i) => s + i.total_pence, 0)) : fmtMoney(pl.licenceCosts),
@@ -106,11 +129,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
         <Card title="Month by month">
           <DataTable
-            head={['Month', 'Visits', 'Recharges', 'Other', 'Income', 'Expenses', 'Profit']}
+            head={['Month', 'Visits', 'Recharges', 'Tickets', 'Other', 'Income', 'Expenses', 'Profit']}
             rows={[
-              ...pl.months.map((m, i) => [monthName(m.start, i), fmtMoney(m.visits), fmtMoney(m.recharges), fmtMoney(m.otherIncome), fmtMoney(m.income), fmtMoney(m.expenses),
+              ...pl.months.map((m, i) => [monthName(m.start, i), fmtMoney(m.visits), fmtMoney(m.recharges), fmtMoney(m.tickets), fmtMoney(m.otherIncome), fmtMoney(m.income), fmtMoney(m.expenses),
                 <span key="p" className={m.profit < 0 ? 'text-red-700' : ''}>{fmtMoney(m.profit)}</span>]),
-              [<strong key="t">Total</strong>, fmtMoney(pl.total.visits), fmtMoney(pl.total.recharges), fmtMoney(pl.total.otherIncome),
+              [<strong key="t">Total</strong>, fmtMoney(pl.total.visits), fmtMoney(pl.total.recharges), fmtMoney(pl.total.tickets), fmtMoney(pl.total.otherIncome),
                 <strong key="i">{fmtMoney(pl.total.income)}</strong>, <strong key="e">{fmtMoney(pl.total.expenses)}</strong>,
                 <strong key="p" className={pl.total.profit < 0 ? 'text-red-700' : ''}>{fmtMoney(pl.total.profit)}</strong>],
             ]} />
@@ -133,9 +156,45 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
               ['Total allowable expenses', fmtMoney(pl.total.expenses)],
               [<strong key="n">Net profit</strong>, <strong key="v">{fmtMoney(pl.total.profit)}</strong>],
             ]} />
-            <p className="mt-3 text-xs text-stone-500">Mileage is claimed at the HMRC rates in Settings (simplified expenses), so don’t also claim fuel for the same car. Not VAT registered, so all figures are what you paid and charged.</p>
+            <p className="mt-3 text-xs text-stone-500">Pop-up ticket sales count on the day they were sold, and the ticketing site’s fees count as costs. Mileage is claimed at the HMRC rates in Settings (simplified expenses), so don’t also claim fuel for the same car. Not VAT registered, so all figures are what you paid and charged.</p>
           </Card>
         </div>
+      </div>
+    );
+  }
+
+  async function Popups() {
+    const rows = (await eventMoneyRows(supabase, ty.start, ty.end)).filter((r) => r.status !== 'cancelled' || r.money.income || r.money.costs);
+    const tot = rows.reduce((t, r) => ({ income: t.income + r.money.income, fees: t.fees + r.money.ticketFees, costs: t.costs + r.money.costs, profit: t.profit + r.money.profit, tickets: t.tickets + r.money.ticketsSold }), { income: 0, fees: 0, costs: 0, profit: 0, tickets: 0 });
+    const byVenue = league(rows, (r) => [r.venue_id, r.venueName]);
+    const byFilm = league(rows.filter((r) => r.film_id), (r) => [r.film_id!, r.filmTitle]);
+    const done = rows.filter((r) => r.status === 'done');
+    return (
+      <div className="space-y-5">
+        {yearPicker}
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {stat('Screenings', String(rows.length), `${done.length} done`)}
+          {stat('Tickets sold', String(tot.tickets))}
+          {stat('Income', fmtMoney(tot.income), 'Tickets and hired fees')}
+          {stat('Profit', fmtMoney(tot.profit), `After ${fmtMoney(tot.fees)} ticket fees and ${fmtMoney(tot.costs)} costs`)}
+        </div>
+        <Card title="Every screening">
+          {rows.length === 0 ? <Empty>No pop-up screenings this tax year.</Empty> : (
+            <DataTable head={['Date', 'Screening', 'Venue', 'Sold', 'Income', 'Fees and costs', 'Profit']}
+              rows={rows.map((r) => [fmtDate(r.event_date), <Link key="l" className="hover:underline" href={`/popups/${r.id}`}>{r.title}{r.status === 'cancelled' ? ' (cancelled)' : ''}</Link>, r.venueName,
+                r.kind === 'ticketed' ? `${r.money.ticketsSold}${r.capacity ? ` of ${r.capacity}` : ''}` : 'Hired',
+                fmtMoney(r.money.income), fmtMoney(r.money.ticketFees + r.money.costs), <span key="p" className={r.money.profit < 0 ? 'text-red-700' : ''}>{fmtMoney(r.money.profit)}</span>])} />
+          )}
+        </Card>
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Card title="By venue">
+            {byVenue.length === 0 ? <Empty>Nothing yet.</Empty> : <DataTable head={['Venue', 'Screenings', 'Tickets', 'Income', 'Profit']} rows={byVenue.map((v) => [v.label, v.screenings, v.tickets, fmtMoney(v.income), fmtMoney(v.profit)])} />}
+          </Card>
+          <Card title="By film">
+            {byFilm.length === 0 ? <Empty>Nothing yet.</Empty> : <DataTable head={['Film', 'Screenings', 'Tickets', 'Income', 'Profit']} rows={byFilm.map((v) => [v.label, v.screenings, v.tickets, fmtMoney(v.income), fmtMoney(v.profit)])} />}
+          </Card>
+        </div>
+        <p className="text-xs text-stone-500">By screening date. Costs are the expenses linked to each screening; shared costs aren’t included. Hired screenings show the agreed fee until invoiced.</p>
       </div>
     );
   }

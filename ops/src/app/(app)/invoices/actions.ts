@@ -94,6 +94,7 @@ export async function deleteLine(lineId: string): Promise<ActionResult> {
 export async function addUnbilled(id: string, what: { booking?: string; licence?: string }): Promise<ActionResult> {
   return run(async ({ supabase }) => {
     const inv = check(await supabase.from('invoices').select('home_id').eq('id', id).single());
+    if (!inv.home_id) throw new FormError('Visits and licence recharges only go on a care home’s invoice.');
     const u = (await unbilled(supabase, inv.home_id)).get(inv.home_id);
     let line;
     if (what.booking) {

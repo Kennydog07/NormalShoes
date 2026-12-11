@@ -4,8 +4,8 @@ import { imageFormat } from '@/lib/logo';
 import { fmtMonth } from '@/lib/domain/dates';
 import { fmtMoneyShort } from '@/lib/domain/money';
 import {
-  incomeDate, licenceReport, monthlyMoney, moneyBetween, plCsv, profitAndLoss, saSummary, toCsv, visitsByHome, visitsByMonth,
-  type PlExpense, type PlInvoice, type PlLine,
+  forVenture, incomeDate, licenceReport, monthlyMoney, moneyBetween, plCsv, profitAndLoss, saSummary, toCsv, visitsByHome, visitsByMonth,
+  type PlExpense, type PlInvoice, type PlLine, type PlSale,
 } from '@/lib/domain/reports';
 
 const inv = (id: string, status: PlInvoice['status'], issue: string | null, paid: string | null, total: number, is_demo = false): PlInvoice =>
@@ -84,8 +84,8 @@ describe('profit and loss', () => {
   it('writes a P&L CSV with months, totals and the SA103 summary', () => {
     const csv = plCsv(profitAndLoss(2026, 'cash', invoices, lines, expenses), fmtMonth);
     expect(csv.startsWith('﻿')).toBe(true);
-    expect(csv).toContain('Month,Visits,Licence recharges,Other income,Total income,Mileage');
-    expect(csv).toContain('May 2026,149,146.67,0,295.67');
+    expect(csv).toContain('Month,Visits,Licence recharges,Pop-up tickets,Other income,Total income,Mileage');
+    expect(csv).toContain('May 2026,149,146.67,0,0,295.67');
     expect(csv).toContain('Turnover,444.67');
     expect(csv).toContain('Net profit,');
   });
@@ -153,5 +153,52 @@ describe('logo and formatting', () => {
     expect(fmtMoneyShort(120000)).toBe('£1.2k');
     expect(fmtMoneyShort(1500000)).toBe('£15k');
     expect(fmtMoneyShort(200000)).toBe('£2k');
+  });
+});
+
+describe('pop-up money in the accounts', () => {
+  const hired: PlInvoice = { ...inv('h', 'paid', '2026-08-01', '2026-08-10', 25000), venue_id: 'venue-1' };
+  const allInvoices = [...invoices, hired];
+  const allLines: PlLine[] = [...lines, { invoice_id: 'h', kind: 'other', amount_pence: 25000 }];
+  const popCosts: PlExpense[] = [
+    { spent_on: '2026-08-02', category: 'venue_hire', amount_pence: 9000 },
+    { spent_on: '2026-08-03', category: 'equipment', amount_pence: 3000, event_id: 'ev-1' }, // linked to a screening
+  ];
+  const allExpenses = [...expenses, ...popCosts];
+  const sales: PlSale[] = [
+    { sold_on: '2026-09-01', gross_pence: 1600, fees_pence: 80 },
+    { sold_on: '2026-09-02', gross_pence: 800, fees_pence: 40, refunded: true },     // refunded: not counted
+    { sold_on: '2026-03-01', gross_pence: 800, fees_pence: 40 },                     // previous tax year
+  ];
+  const d = { invoices: allInvoices, lines: allLines, expenses: allExpenses, sales };
+
+  it('counts ticket income on the day sold and ticketing fees as a cost', () => {
+    const pl = profitAndLoss(2026, 'cash', allInvoices, allLines, allExpenses, sales);
+    const sep = pl.months.find((m) => m.start.startsWith('2026-09'))!;
+    expect(sep.tickets).toBe(1600);
+    expect(sep.byCategory.ticketing_fees).toBe(80);
+    expect(pl.total.tickets).toBe(1600);
+  });
+
+  it('splits the business by venture, leaving shared costs out of both', () => {
+    const pop = forVenture(d, 'popup');
+    expect(pop.invoices.map((i) => i.id)).toEqual(['h']);
+    expect(pop.expenses.map((e) => e.category)).toEqual(['venue_hire', 'equipment']);
+    expect(pop.sales).toHaveLength(3);
+    const care = forVenture(d, 'care');
+    expect(care.invoices.map((i) => i.id)).not.toContain('h');
+    expect(care.expenses.map((e) => e.category)).toEqual(['licence']);
+    expect(care.sales).toHaveLength(0);
+    expect(care.sharedCosts).toBe(900 + 999 + 12000 + 1500 + 500);
+    // The whole business is everything: what the Self Assessment uses.
+    const all = forVenture(d, 'all');
+    expect(all.expenses).toHaveLength(allExpenses.length);
+    expect(all.sharedCosts).toBe(0);
+  });
+
+  it('labels a venture P&L CSV as not for the tax return', () => {
+    const p = forVenture(d, 'popup');
+    const csv = plCsv(profitAndLoss(2026, 'cash', p.invoices, p.lines, p.expenses, p.sales), fmtMonth, 'Pop-up cinema');
+    expect(csv).toContain('Pop-up cinema only, without shared costs: not for your tax return');
   });
 });

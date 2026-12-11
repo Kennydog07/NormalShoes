@@ -8,7 +8,7 @@ import { fetchAll } from './report-data';
 export const BACKUP_TABLES = [
   'settings', 'invoice_counter', 'licence_tariff', 'studios', 'homes', 'contacts', 'leads', 'activities', 'clients', 'contracts',
   'licences', 'kits', 'equipment', 'pat_tests', 'insurance_policies', 'dbs_checks', 'bookings', 'films', 'visits', 'visit_films',
-  'invoices', 'invoice_lines', 'email_log', 'expenses', 'venues', 'events',
+  'venues', 'events', 'ticket_sales', 'invoices', 'invoice_lines', 'email_log', 'expenses',
 ] as const;
 
 const KEYED_BY_OWNER = new Set(['settings', 'invoice_counter']);

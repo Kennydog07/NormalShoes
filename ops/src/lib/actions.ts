@@ -52,6 +52,17 @@ export function friendlyDbError(e: { message?: string; code?: string } | null | 
   if (msg.includes('invoice_lines_booking_id_fkey')) return 'This visit is on an invoice, so it can’t be deleted. Void the invoice first.';
   if (msg.includes('invoice_lines_licence_id_fkey')) return 'This licence has been recharged on an invoice, so it can’t be deleted. Void the invoice first.';
   if (msg.includes('invoices_home_id_fkey')) return 'This home has invoices, so it can’t be deleted. Mark the client as ended instead.';
+  if (msg.includes('ticket_rule:')) {
+    const m = msg.replace(/^.*ticket_rule:\s*/, '');
+    return m.charAt(0).toUpperCase() + m.slice(1) + '.';
+  }
+  if (msg.includes('ticket_sales_one_per_order')) return 'That order is already recorded for this screening (same ticketing site and reference).';
+  if (msg.includes('sale_fees_within_gross')) return 'The fees can’t be more than what the buyer paid.';
+  if (msg.includes('ticket_sales_quantity')) return 'Enter between 1 and 5,000 tickets.';
+  if (msg.includes('invoice_one_customer')) return 'An invoice is to either a care home or a venue.';
+  if (msg.includes('event_line_kind')) return 'A screening line can’t also be a visit or a licence recharge.';
+  if (msg.includes('invoice_lines_event_id_fkey')) return 'This screening is on an invoice, so it can’t be deleted. Void the invoice first.';
+  if (msg.includes('invoices_venue_id_fkey')) return 'This venue has invoices, so it can’t be deleted. Mark it as dropped instead.';
   if (msg.includes('term_order')) return 'The contract end date must be after its start date.';
   return msg;
 }

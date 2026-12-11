@@ -5,19 +5,21 @@ import { createElement } from 'react';
 import { getSettings } from './data';
 import { loadLogo } from './logo';
 import { InvoicePdf } from './pdf/invoice-pdf';
-import { homeAddress, type Contact, type Home, type Invoice, type InvoiceLine } from './types';
+import { invoiceCustomer, type Contact, type Home, type Invoice, type InvoiceLine, type Venue } from './types';
 
 /** Render an invoice (draft or issued) to a PDF buffer. */
-export async function renderInvoicePdf(supabase: SupabaseClient, id: string): Promise<{ pdf: Buffer; invoice: Invoice & { homes: Home }; filename: string } | null> {
-  const { data: inv } = await supabase.from('invoices').select('*, homes(*), invoice_lines(*)').eq('id', id)
-    .maybeSingle<Invoice & { homes: Home; invoice_lines: InvoiceLine[] }>();
+export async function renderInvoicePdf(supabase: SupabaseClient, id: string): Promise<{ pdf: Buffer; invoice: Invoice & { homes: Home | null; venues: Venue | null }; filename: string } | null> {
+  const { data: inv } = await supabase.from('invoices').select('*, homes(*), venues(*), invoice_lines(*)').eq('id', id)
+    .maybeSingle<Invoice & { homes: Home | null; venues: Venue | null; invoice_lines: InvoiceLine[] }>();
   if (!inv) return null;
   const settings = await getSettings(supabase);
-  let billTo = { name: inv.bill_to_name ?? inv.homes.name, address: inv.bill_to_address ?? homeAddress(inv.homes), email: inv.bill_to_email };
-  if (inv.status === 'draft' && !inv.bill_to_email) {
+  const who = invoiceCustomer(inv);
+  let billTo = { name: inv.bill_to_name ?? who.name, address: inv.bill_to_address ?? who.address, email: inv.bill_to_email };
+  if (inv.status === 'draft' && !inv.bill_to_email && !inv.home_id) billTo = { ...billTo, email: who.email };
+  if (inv.status === 'draft' && !inv.bill_to_email && inv.home_id) {
     const { data: c } = await supabase.from('contacts').select('*').eq('home_id', inv.home_id).order('is_billing', { ascending: false });
     const best = ((c ?? []) as Contact[]).find((x) => x.email) ?? null;
-    billTo = { ...billTo, email: best?.email ?? inv.homes.email };
+    billTo = { ...billTo, email: best?.email ?? who.email };
   }
   const doc = createElement(InvoicePdf, {
     i: {
@@ -30,6 +32,6 @@ export async function renderInvoicePdf(supabase: SupabaseClient, id: string): Pr
   });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const pdf = await renderToBuffer(doc as any);
-  const filename = `${inv.number ?? 'DRAFT'} - ${inv.homes.name}.pdf`.replace(/[^\w .-]/g, '');
+  const filename = `${inv.number ?? 'DRAFT'} - ${who.name}.pdf`.replace(/[^\w .-]/g, '');
   return { pdf, invoice: inv, filename };
 }

@@ -11,7 +11,7 @@ import { emailConfigured } from '@/lib/email';
 import { homeDirectory } from '@/lib/homes';
 import { unbilled } from '@/lib/invoicing';
 import { requireUser } from '@/lib/supabase/server';
-import { homeAddress, type Contact, type Home, type Invoice, type InvoiceLine } from '@/lib/types';
+import { invoiceCustomer, type Contact, type Home, type Invoice, type InvoiceLine, type Venue } from '@/lib/types';
 import {
   addOtherLine, addUnbilled, deleteDraft, deleteLine, emailInvoice, issueInvoice, markSent, recordPayment,
   saveDraftDetails, undoPayment, updateLine, voidInvoice,
@@ -19,12 +19,12 @@ import {
 
 export const metadata = { title: 'Invoice' };
 
-type Row = Invoice & { homes: Home; invoice_lines: InvoiceLine[] };
+type Row = Invoice & { homes: Home | null; venues: Venue | null; invoice_lines: InvoiceLine[] };
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase } = await requireUser();
-  const { data } = await supabase.from('invoices').select('*, homes(*), invoice_lines(*)').eq('id', id).maybeSingle<Row>();
+  const { data } = await supabase.from('invoices').select('*, homes(*), venues(*), invoice_lines(*)').eq('id', id).maybeSingle<Row>();
   if (!data) notFound();
   const inv = data;
   const today = todayLondon();
@@ -32,6 +32,8 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const lines = [...inv.invoice_lines].sort((a, b) => a.position - b.position);
   const homes = await homeDirectory(supabase);
   const homeRef = homes.find((h) => h.id === inv.home_id);
+  const who = invoiceCustomer(inv);
+  const whoHref = who.href ?? homeRef?.href ?? '/clients';
   const draft = inv.status === 'draft';
 
   return (
@@ -39,7 +41,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       <PageHeader
         back={{ href: draft ? '/invoices?view=draft' : '/invoices?view=all', label: 'Invoices' }}
         title={<span className="flex flex-wrap items-center gap-2">{inv.number ?? 'Draft invoice'} <InvoiceBadge view={view} daysOverdue={daysOverdue} /></span>}
-        subtitle={<><Link href={homeRef?.href ?? '/clients'} className="underline">{inv.homes.name}</Link>{inv.period_label ? ` · ${inv.period_label}` : ''} · {fmtMoney(inv.total_pence)}</>}
+        subtitle={<><Link href={whoHref} className="underline">{who.name}</Link>{inv.period_label ? ` · ${inv.period_label}` : ''} · {fmtMoney(inv.total_pence)}</>}
         actions={<a href={`/invoices/${inv.id}/pdf`} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-lg border border-stone-300 bg-white px-4 text-sm font-semibold hover:bg-stone-50 md:min-h-9">{draft ? 'Preview PDF' : 'PDF'}</a>}
       />
       {inv.is_demo && <div className="mb-4"><Alert tone="blue">This is demo data. Clearing the demo removes it.</Alert></div>}
@@ -71,6 +73,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                       {l.description}
                       {l.booking_id && <div><Link href={`/bookings/${l.booking_id}`} className="text-xs text-stone-500 underline">Booking</Link></div>}
                       {l.licence_id && <div><Link href={`/licences/${l.licence_id}`} className="text-xs text-stone-500 underline">Licence</Link></div>}
+                      {l.event_id && <div><Link href={`/popups/${l.event_id}`} className="text-xs text-stone-500 underline">Pop-up screening</Link></div>}
                       {draft && (
                         <details className="mt-2">
                           <summary className="cursor-pointer text-xs font-semibold text-brand-700">Edit</summary>
@@ -112,6 +115,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   }
 
   async function Waiting() {
+    if (!inv.home_id) return null;
     const u = (await unbilled(supabase, inv.home_id)).get(inv.home_id);
     if (!u || (!u.visits.length && !u.recharges.length)) return null;
     return (
@@ -149,14 +153,16 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   }
 
   async function DraftDetails() {
-    const { data: c } = await supabase.from('contacts').select('*').eq('home_id', inv.home_id).order('is_billing', { ascending: false });
-    const contact = ((c ?? []) as Contact[]).find((x) => x.email);
+    const { data: c } = inv.home_id
+      ? await supabase.from('contacts').select('*').eq('home_id', inv.home_id).order('is_billing', { ascending: false })
+      : { data: who.email ? [{ name: inv.venues?.contact_name ?? who.name, email: who.email }] : [] };
+    const contact = ((c ?? []) as Pick<Contact, 'name' | 'email'>[]).find((x) => x.email);
     return (
       <Card title="Details">
         <DraftForm action={saveDraftDetails.bind(null, inv.id)} draftKey={`invoice:${inv.id}:details`} className="space-y-3">
-          <Field label="Bill to" name="bill_to_name" hint={`Leave blank for “${inv.homes.name}”.`}><input id="bill_to_name" name="bill_to_name" defaultValue={inv.bill_to_name ?? ''} className="input" /></Field>
-          <Field label="Email to" name="bill_to_email" hint={contact?.email ? `Leave blank for ${contact.email} (${contact.name}).` : 'No contact email on file for this home.'}><input id="bill_to_email" name="bill_to_email" type="email" defaultValue={inv.bill_to_email ?? ''} className="input" /></Field>
-          <Field label="Address" name="bill_to_address" hint="Leave blank for the home’s address."><textarea id="bill_to_address" name="bill_to_address" rows={2} defaultValue={inv.bill_to_address ?? ''} placeholder={homeAddress(inv.homes)} className="input" /></Field>
+          <Field label="Bill to" name="bill_to_name" hint={`Leave blank for “${who.name}”.`}><input id="bill_to_name" name="bill_to_name" defaultValue={inv.bill_to_name ?? ''} className="input" /></Field>
+          <Field label="Email to" name="bill_to_email" hint={contact?.email ? `Leave blank for ${contact.email} (${contact.name}).` : `No contact email on file for this ${who.kind}.`}><input id="bill_to_email" name="bill_to_email" type="email" defaultValue={inv.bill_to_email ?? ''} className="input" /></Field>
+          <Field label="Address" name="bill_to_address" hint={`Leave blank for the ${who.kind}’s address.`}><textarea id="bill_to_address" name="bill_to_address" rows={2} defaultValue={inv.bill_to_address ?? ''} placeholder={who.address} className="input" /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Period" name="period_label"><input id="period_label" name="period_label" defaultValue={inv.period_label ?? ''} placeholder="e.g. November 2026" className="input" /></Field>
             <Field label="Terms (days)" name="payment_terms_days"><input id="payment_terms_days" name="payment_terms_days" type="number" min={0} max={120} defaultValue={inv.payment_terms_days} className="input" /></Field>
@@ -187,7 +193,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
     if (inv.status === 'void') return null;
     const settings = await getSettings(supabase);
     const mail = invoiceEmail({
-      businessName: settings.business_name, number: inv.number!, homeName: inv.homes.name, totalPence: inv.total_pence,
+      businessName: settings.business_name, number: inv.number!, homeName: who.name, totalPence: inv.total_pence,
       dueDate: inv.due_date!, periodLabel: inv.period_label,
       bank: { name: settings.bank_name, accountName: settings.bank_account_name, sortCode: settings.bank_sort_code, accountNumber: settings.bank_account_number },
     });

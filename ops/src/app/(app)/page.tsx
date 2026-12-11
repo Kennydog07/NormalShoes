@@ -184,15 +184,15 @@ async function Business() {
   const months = Array.from({ length: 12 }, (_, i) => addMonths(thisMonth, i - 11));
   const ty = ukTaxYear(today);
   const from = months[0] < ty.start ? months[0] : ty.start;
-  const [{ invoices, expenses }, visits, { count: activeClients }] = await Promise.all([
+  const [{ invoices, expenses, sales }, visits, { count: activeClients }] = await Promise.all([
     plData(supabase, from, today),
     visitRows(supabase, from, today),
     supabase.from('clients').select('id', { count: 'exact', head: true }).eq('status', 'active'),
   ]);
-  const month = moneyBetween(thisMonth, today, 'cash', invoices, expenses);
-  const ytd = moneyBetween(ty.start, today, 'cash', invoices, expenses);
+  const month = moneyBetween(thisMonth, today, 'cash', invoices, expenses, sales);
+  const ytd = moneyBetween(ty.start, today, 'cash', invoices, expenses, sales);
   const visitsIn = (a: string) => visits.filter((v) => v.date >= a && v.date <= today).length;
-  const money = monthlyMoney(months, 'cash', invoices, expenses);
+  const money = monthlyMoney(months, 'cash', invoices, expenses, sales);
   const byMonth = visitsByMonth(visits, months);
   const label = (d: string, i: number) => fmtMonthShort(d, i === 0 || d.endsWith('-01-01'));
   const tile = (k: string, v: string, negative = false) => (
