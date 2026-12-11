@@ -1,3 +1,4 @@
+import { CONTACT_ROUTES } from '@/lib/domain/lead-import';
 import type { Home } from '@/lib/types';
 
 /** Shared care-home fields for lead, client and edit forms. */
@@ -20,6 +21,13 @@ export function HomeFields({ home, withQuickContacts = false }: { home?: Partial
         {f('postcode', 'Postcode', { autoComplete: 'postal-code', autoCapitalize: 'characters' })}
         {f('phone', 'Phone', { type: 'tel', inputMode: 'tel' })}
         {f('email', 'Email', { type: 'email' }, 'sm:col-span-2')}
+        <div className="sm:col-span-2">
+          <label className="label" htmlFor="contact_route">How to contact</label>
+          <select id="contact_route" name="contact_route" className="input" defaultValue={h.contact_route ?? 'any'}>
+            {CONTACT_ROUTES.map((r) => <option key={r.value} value={r.value}>{r.label}: {r.hint}</option>)}
+          </select>
+        </div>
+        {f('website', 'Website', { inputMode: 'url', placeholder: 'www.example.co.uk' }, 'sm:col-span-2')}
         {f('group_name', 'Group / chain')}
         {f('source', 'Source', { placeholder: 'e.g. referral, cold call, event', list: 'sources' })}
         <datalist id="sources">

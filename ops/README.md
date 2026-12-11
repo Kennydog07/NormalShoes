@@ -42,6 +42,8 @@ UK formats throughout: £ (stored as integer pence), DD/MM/YYYY, and "today" in 
 | Insurance: no current public liability is urgent; cover below the amount in Settings (£5m by default), a missing certificate, or a policy ending within the alert days is flagged. A policy is renewed when one of the same type starts by the day after it ends | same | |
 | DBS: current for 36 months from issue (Settings), or while the Update Service subscription is renewed | same | |
 | The compliance pack is a PDF made on demand: insurance, DBS details, each kit's PAT dates, and the home's licence and agreement, with copies of the certificates added (PDFs and JPEG/PNG photos). The DBS certificate copy is only added if ticked | `src/lib/compliance-pack.ts` | |
+| Leads can be imported from a spreadsheet (.xlsx or .csv, such as a CQC directory export) at **Leads → Import**. Homes not registered for older people are left out unless ticked; homes already in the app (same CQC location, or same name and postcode) are skipped | `src/lib/domain/lead-import.ts` | unique index `homes_one_per_cqc_location` |
+| **Phone only**: sole traders and partnerships must not get marketing emails (PECR). They're highlighted in red on Leads, with a filter, and their email is struck through. Charities, councils and companies in doubt are marked "Check before emailing" | same; `RouteBadge` | `homes.contact_route` |
 | Only Callum can read or write anything | | RLS on every table: `owner_id = auth.uid()`; storage limited to his own folder |
 | Nothing public | every route needs sign-in (`src/proxy.ts`); `noindex` headers and `robots.txt` | private bucket; files only via 60-second signed URLs |
 
@@ -51,7 +53,7 @@ Bookings and licences belong to the **home**, not the client record. A free tast
 
 1. Create a project at supabase.com and choose the **London (eu-west-2)** region.
 2. Apply the migrations in `supabase/migrations/`, in filename order. Use either:
-   - the **SQL editor**: paste `supabase/setup.sql` (all migrations in one file) and run it. **Upgrading an existing project?** Run only the upgrades you haven't run yet, once each, in order: `supabase/phase2.sql`, `supabase/phase3.sql`, then `supabase/phase4.sql`; or
+   - the **SQL editor**: paste `supabase/setup.sql` (all migrations in one file) and run it. **Upgrading an existing project?** Run only the upgrades you haven't run yet, once each, in order: `supabase/phase2.sql`, `supabase/phase3.sql`, `supabase/phase4.sql`, then `supabase/lead-import.sql`; or
    - the CLI (installed as a dev dependency):
      ```bash
      npx supabase login

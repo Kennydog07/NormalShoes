@@ -42,3 +42,10 @@ export function PatBadge({ state, daysLeft }: { state: import('@/lib/domain/kit-
     case 'retired': return <Badge tone="grey">Retired</Badge>;
   }
 }
+
+/** How a home may be contacted. Nothing is shown for homes that can be phoned or emailed. */
+export function RouteBadge({ route }: { route: import('@/lib/domain/lead-import').ContactRoute | null | undefined }) {
+  if (route === 'phone_only') return <Badge tone="red">Phone only</Badge>;
+  if (route === 'check_first') return <Badge tone="amber">Check before emailing</Badge>;
+  return null;
+}

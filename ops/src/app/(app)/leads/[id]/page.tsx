@@ -4,6 +4,7 @@ import { ActivityCard } from '@/components/activity-card';
 import { ContactsCard } from '@/components/contacts-card';
 import { ActionButton, DraftForm } from '@/components/draft-form';
 import { HomeFields } from '@/components/home-fields';
+import { RouteBadge } from '@/components/status';
 import { Alert, Badge, Card, Dl, PageHeader } from '@/components/ui';
 import { fmtDate } from '@/lib/domain/dates';
 import { requireUser } from '@/lib/supabase/server';
@@ -30,7 +31,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       <PageHeader
         back={{ href: '/leads', label: 'Leads' }}
         title={home.name}
-        subtitle={<span className="flex flex-wrap items-center gap-2"><Badge tone={lead.stage === 'won' ? 'green' : lead.stage === 'lost' ? 'red' : 'blue'}>{stageLabel(lead.stage)}</Badge>{home.group_name}</span>}
+        subtitle={<span className="flex flex-wrap items-center gap-2"><Badge tone={lead.stage === 'won' ? 'green' : lead.stage === 'lost' ? 'red' : 'blue'}>{stageLabel(lead.stage)}</Badge><RouteBadge route={home.contact_route} />{home.group_name}</span>}
         actions={client ? <Link href={`/clients/${client.id}`} className="link text-sm">Open client record →</Link> : (
           <ActionButton action={convertLead.bind(null, lead.id)} variant="primary"
             confirm={`Convert ${home.name} into a client? Contacts and history are kept.`}>Convert to client</ActionButton>
@@ -38,6 +39,14 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
       />
 
       {lead.stage === 'won' && !client && <div className="mb-4"><Alert tone="green" title="Won!">Tap “Convert to client” to set up their contract, licence and bookings.</Alert></div>}
+      {home.contact_route === 'phone_only' && (
+        <div className="mb-4"><Alert tone="red" title="Phone or letter only">
+          This home is run by a sole trader or partnership, so it must not get marketing emails (PECR). Call{home.phone ? <> on <a className="font-semibold underline" href={`tel:${home.phone.replace(/\s/g, '')}`}>{home.phone}</a></> : ''} or write instead.
+        </Alert></div>
+      )}
+      {home.contact_route === 'check_first' && (
+        <div className="mb-4"><Alert tone="amber" title="Check before emailing">A charity, council or company in doubt: check it can receive marketing emails before you email. Phoning is fine.</Alert></div>
+      )}
       {lead.stage === 'lost' && <div className="mb-4"><Alert tone="red" title="Lost">{lead.lost_reason}</Alert></div>}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr]">
@@ -66,7 +75,14 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
               <Dl items={[
                 ['Address', homeAddress(home) && <a className="link" href={mapsUrl(home)} target="_blank" rel="noreferrer">{homeAddress(home)}</a>],
                 ['Phone', home.phone && <a className="link" href={`tel:${home.phone.replace(/\s/g, '')}`}>{home.phone}</a>],
-                ['Email', home.email && <a className="link" href={`mailto:${home.email}`}>{home.email}</a>],
+                ['Email', home.email && (home.contact_route === 'phone_only'
+                  ? <span><span className="text-stone-500 line-through">{home.email}</span> <span className="text-xs font-semibold text-red-700">Do not email</span></span>
+                  : <a className="link" href={`mailto:${home.email}`}>{home.email}</a>)],
+                ['Website', home.website && <a className="link break-all" href={home.website} target="_blank" rel="noreferrer">{home.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a>],
+                ['Care type', home.care_type],
+                ['CQC rating', home.cqc_rating && (home.cqc_location_id
+                  ? <a className="link" href={`https://www.cqc.org.uk/location/${home.cqc_location_id}`} target="_blank" rel="noreferrer">{home.cqc_rating}</a>
+                  : home.cqc_rating)],
                 ['Group', home.group_name],
                 ['Beds / residents', [home.beds, home.residents].map((n) => n ?? '—').join(' / ')],
                 ['Staff', home.staff_count],

@@ -4,6 +4,15 @@ import { ok, type ActionResult } from '@/lib/actions';
 import { bool, date, int, reqStr, str } from '@/lib/form';
 import { check, run } from '@/lib/safe-action';
 import type { ActivityType, ContactRole } from '@/lib/types';
+import { CONTACT_ROUTES, type ContactRoute } from '@/lib/domain/lead-import';
+
+function contactRoute(v: string | null): ContactRoute {
+  return CONTACT_ROUTES.some((r) => r.value === v) ? (v as ContactRoute) : 'any';
+}
+
+function websiteUrl(v: string | null): string | null {
+  return v && !/^https?:\/\//i.test(v) ? `https://${v}` : v;
+}
 
 export async function homeFieldsFrom(fd: FormData) {
   return {
@@ -21,6 +30,8 @@ export async function homeFieldsFrom(fd: FormData) {
     staff_count: int(fd, 'staff_count'),
     source: str(fd, 'source'),
     notes: str(fd, 'notes'),
+    website: websiteUrl(str(fd, 'website')),
+    contact_route: contactRoute(str(fd, 'contact_route')),
   };
 }
 

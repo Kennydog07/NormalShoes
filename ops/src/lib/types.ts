@@ -37,6 +37,11 @@ export interface Home {
   staff_count: number | null;
   source: string | null;
   notes: string | null;
+  contact_route: import('./domain/lead-import').ContactRoute;
+  website: string | null;
+  care_type: string | null;
+  cqc_rating: string | null;
+  cqc_location_id: string | null;
   is_demo: boolean;
 }
 

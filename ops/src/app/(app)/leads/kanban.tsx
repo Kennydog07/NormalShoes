@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useOptimistic, useState, useTransition } from 'react';
+import { RouteBadge } from '@/components/status';
+import type { ContactRoute } from '@/lib/domain/lead-import';
 import { LEAD_STAGES, type LeadStage } from '@/lib/types';
 import { setLeadStage } from './actions';
 
@@ -15,6 +17,7 @@ export interface LeadCard {
   followUp: string | null; // DD/MM/YYYY
   followUpDue: boolean;
   lostReason: string | null;
+  route: ContactRoute;
 }
 
 async function move(id: string, stage: LeadStage) {
@@ -67,8 +70,9 @@ export function Kanban({ leads }: { leads: LeadCard[] }) {
               <ul className="space-y-2">
                 {items.map((l) => (
                   <li key={l.id} draggable onDragStart={(e) => e.dataTransfer.setData('text/plain', l.id)}
-                    className="cursor-grab rounded-lg border border-stone-200 bg-white p-2.5 text-sm shadow-sm active:cursor-grabbing">
+                    className={`cursor-grab rounded-lg border bg-white p-2.5 text-sm shadow-sm active:cursor-grabbing ${l.route === 'phone_only' ? 'border-red-300 border-l-4 border-l-red-500' : 'border-stone-200'}`}>
                     <Link href={`/leads/${l.id}`} className="font-medium hover:underline">{l.name}</Link>
+                    {l.route !== 'any' && <div className="mt-0.5"><RouteBadge route={l.route} /></div>}
                     <p className="text-xs text-stone-500">{[l.town, l.group].filter(Boolean).join(' · ')}</p>
                     {l.followUp && <p className={`mt-1 text-xs ${l.followUpDue ? 'font-semibold text-red-700' : 'text-stone-500'}`}>Follow up {l.followUp}</p>}
                     {l.lostReason && <p className="mt-1 text-xs text-stone-500">{l.lostReason}</p>}
