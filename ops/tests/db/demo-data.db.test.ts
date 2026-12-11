@@ -51,9 +51,9 @@ describe.skipIf(!url)('demo data against the real schema', () => {
     expect(await count(`select count(*) n from insurance_policies where is_demo`)).toBe(2);
     expect(await count(`select count(*) n from expenses where policy_id is not null`)).toBe(1);
     expect(await count(`select count(*) n from dbs_checks where is_demo`)).toBe(1);
-    // Pop-ups: one screening passed the checklist and is confirmed; one is a draft waiting on its licence and TEN.
+    // Pop-ups: a hired screening done and waiting to be invoiced; one confirmed; one draft waiting on its licence and TEN.
     expect(await count(`select count(*) n from venues where is_demo`)).toBe(2);
-    expect((await pg.query(`select string_agg(status::text, ',' order by event_date) s from events where is_demo`)).rows[0].s).toBe('confirmed,draft');
+    expect((await pg.query(`select string_agg(status::text, ',' order by event_date) s from events where is_demo`)).rows[0].s).toBe('done,confirmed,draft');
     expect(await count(`select count(*) n from events e where is_demo and status = 'draft' and array_length(event_blockers(e.id), 1) > 0`)).toBe(1);
     // Early ticket sales for the confirmed one: 14 sold, 1 refunded, no buyer details; posters linked as a cost.
     expect(await count(`select sum(quantity) n from ticket_sales where not refunded`)).toBe(14);

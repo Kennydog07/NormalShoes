@@ -236,7 +236,7 @@ First, in Supabase → SQL Editor, run `supabase/popup-money.sql` once. Then **C
 - [ ] **Reports → Profit and loss**: switch between **Whole business**, **Care homes** and **Pop-up cinema**. Expect: a blue note with the shared costs left out of the split, and a **Pop-up tickets** column. **Self Assessment** stays the whole business.
 
 ### P7. Invoicing a venue
-- [ ] Make a **hired** screening in the past, confirm it and **Mark done**. Expect: **Invoices → To bill** lists it under "Pop-up screenings to invoice", and Today has an alert.
+- [ ] The demo has a **hired** Steyning screening from last month, marked done. Expect: **Invoices → To bill** lists it under "Pop-up screenings to invoice", and Today has an alert.
 - [ ] **Create invoice**: a draft to the venue opens, with one line at the agreed fee. Its PDF is addressed to the venue. (Don't issue it on real data: delete the draft.)
 - [ ] With the draft still there, try to move the screening's date. Expect: it refuses until the invoice is voided or deleted.
 
