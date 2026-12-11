@@ -197,6 +197,18 @@ export async function loadDemoData(supabase: SupabaseClient) {
   // The public liability premium already in the demo expenses belongs to that policy.
   t(await supabase.from('expenses').update({ policy_id: pols.find((p) => p.kind === 'public_liability')!.id }).eq('is_demo', true).eq('category', 'insurance'));
   t(await ins('dbs_checks', { ...D, person_name: 'Callum', level: 'enhanced', workforce: 'Adult', certificate_number: '001234567890', issued_on: addDays(today, -900) }));
+
+  // --- Pop-up cinema -----------------------------------------------------------
+  const venues = t(await ins('venues', [
+    { ...D, name: 'Steyning Centre', address_line1: 'Fletchers Croft', town: 'Steyning', county: 'West Sussex', postcode: 'BN44 3XZ', contact_name: 'Hall bookings', phone: '01903 555 401', capacity: 120, hire_basis: 'fixed', hire_fee_pence: 9000, premises_licence_films: true, premises_licence_number: 'DEMO-PL-0417', step_free: true, has_power: true, blackout: true, stage: 'agreed', risk_assessed_on: addDays(today, -30), risk_assessed_by: 'Callum', risk_checks: ['exits', 'evacuation', 'capacity', 'cables', 'pat', 'lighting', 'screen', 'first_aid', 'access', 'safeguarding'], risk_notes: 'Stage steps unlit: gaffer-tape edges and keep a floor light on during the film.' },
+    { ...D, name: 'The Old Barn Garden', town: 'Henfield', county: 'West Sussex', capacity: 80, hire_basis: 'share', hire_share_pct: 20, premises_licence_films: false, step_free: true, has_power: false, stage: 'contacted', notes: 'Outdoor: needs the generator and a weather plan.' },
+  ]).select('id, name')) as { id: string; name: string }[];
+  const venue = (n: string) => venues.find((v) => v.name === n)!.id;
+  const popFilm = (title: string) => films.find((f: { title: string }) => f.title === title)?.id ?? films[0].id;
+  t(await ins('events', [
+    { ...D, venue_id: venue('Steyning Centre'), film_id: popFilm('Singin\u2019 in the Rain'), event_date: nextWeekday(addDays(today, 8), 4), arrival_time: '18:00', start_time: '19:30', end_time: '22:30', kit_id: kit, kind: 'ticketed', ticket_price_pence: 800, capacity: 100, age_rating: 'U', licence_status: 'confirmed', licence_provider: 'Filmbank', licence_reference: 'DEMO-SL-2201', licence_min_fee_pence: 10000, licence_share_pct: 35, agreement_terms: '£90 hall hire, 6pm to 11pm. We stack the chairs. Bar run by the Friends of the Centre.', permission: 'venue_licence', status: 'confirmed' },
+    { ...D, venue_id: venue('The Old Barn Garden'), film_id: popFilm('Paddington'), event_date: nextWeekday(addDays(today, 24), 5), arrival_time: '17:00', start_time: '20:30', end_time: '23:00', kind: 'ticketed', ticket_price_pence: 1000, capacity: 70, age_rating: 'PG', licence_status: 'applied', licence_provider: 'Filmbank', licence_min_fee_pence: 10000, licence_share_pct: 35, permission: 'ten', ten_council: 'Horsham District Council', status: 'draft' },
+  ]));
 }
 
 function nextWeekday(from: string, wd: number) {
@@ -212,6 +224,11 @@ export async function clearDemoData(supabase: SupabaseClient) {
   if (r0.error) throw new Error(r0.error.message);
   const r00 = await supabase.from('expenses').delete().eq('is_demo', true);
   if (r00.error) throw new Error(r00.error.message);
+  // Pop-ups before kits, films and venues: events hold on to all three.
+  for (const table of ['events', 'venues']) {
+    const r = await supabase.from(table).delete().eq('is_demo', true);
+    if (r.error) throw new Error(r.error.message);
+  }
   for (const table of ['equipment', 'insurance_policies', 'dbs_checks']) {
     const r = await supabase.from(table).delete().eq('is_demo', true);   // PAT tests go with their equipment
     if (r.error) throw new Error(r.error.message);
@@ -224,7 +241,9 @@ export async function clearDemoData(supabase: SupabaseClient) {
   // Demo films go too, unless Callum has since logged one at a real visit (the return needs it).
   const used = await supabase.from('visit_films').select('film_id');
   if (used.error) throw new Error(used.error.message);
-  const keep = new Set(((used.data ?? []) as { film_id: string }[]).map((r) => r.film_id));
+  const popUsed = await supabase.from('events').select('film_id');
+  if (popUsed.error) throw new Error(popUsed.error.message);
+  const keep = new Set([...((used.data ?? []) as { film_id: string }[]), ...((popUsed.data ?? []) as { film_id: string | null }[])].map((r) => r.film_id).filter(Boolean));
   const demoFilms = await supabase.from('films').select('id').eq('is_demo', true);
   if (demoFilms.error) throw new Error(demoFilms.error.message);
   const drop = ((demoFilms.data ?? []) as { id: string }[]).map((f) => f.id).filter((id) => !keep.has(id));

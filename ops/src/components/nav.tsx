@@ -9,6 +9,7 @@ const items = [
   { href: '/calendar', label: 'Calendar', icon: '▦', mobile: true },
   { href: '/leads', label: 'Leads', icon: '➚', mobile: true },
   { href: '/clients', label: 'Clients', icon: '⌂', mobile: true },
+  { href: '/popups', label: 'Pop-up cinema', icon: '★', mobile: false },
   { href: '/licences', label: 'Licences', icon: '✓', mobile: false },
   { href: '/films', label: 'Films', icon: '▶', mobile: false },
   { href: '/invoices', label: 'Invoices', icon: '£', mobile: false },

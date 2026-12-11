@@ -1,15 +1,29 @@
 import Link from 'next/link';
 import { BookingBadge } from '@/components/status';
-import { Empty, LinkButton, PageHeader } from '@/components/ui';
+import { Badge, Empty, LinkButton, PageHeader } from '@/components/ui';
 import {
   addDays, addMonths, endOfMonth, fmtDate, fmtDateLong, fmtMonth, fmtTime, isISODate, parts, startOfMonth, startOfWeek, todayLondon, weekdayShort,
 } from '@/lib/domain/dates';
+import { eventTitle } from '@/lib/popups';
 import { requireUser } from '@/lib/supabase/server';
-import type { Booking, Home } from '@/lib/types';
+import type { Booking, Film, Home, PopEvent, Venue } from '@/lib/types';
 
 export const metadata = { title: 'Calendar' };
 
 type Row = Booking & { homes: Pick<Home, 'name' | 'town'> };
+type EventRow = PopEvent & { venues: Pick<Venue, 'name' | 'town'>; films: Pick<Film, 'title'> | null };
+
+/** One diary entry: a care-home booking or a pop-up screening. */
+type Entry = { id: string; date: string; start: string; end: string; href: string; name: string; town: string | null; label: string; cancelled: boolean; chip: string; badge: React.ReactNode };
+
+const eventChip: Record<PopEvent['status'], string> = {
+  draft: 'border-violet-300 bg-white text-violet-900 border-dashed',
+  confirmed: 'border-violet-300 bg-violet-50 text-violet-900',
+  on_sale: 'border-violet-400 bg-violet-100 text-violet-950',
+  done: 'border-violet-200 bg-violet-50/60 text-violet-800',
+  cancelled: 'border-stone-200 bg-stone-50 text-stone-400 line-through',
+};
+const eventStatusLabel: Record<PopEvent['status'], string> = { draft: 'Draft', confirmed: 'Confirmed', on_sale: 'On sale', done: 'Done', cancelled: 'Cancelled' };
 
 const chip: Record<Booking['status'], string> = {
   provisional: 'border-amber-300 bg-amber-50 text-amber-900',
@@ -33,11 +47,24 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const to = gridEnd > agendaEnd ? gridEnd : agendaEnd;
 
   const { supabase } = await requireUser();
-  const { data } = await supabase.from('bookings').select('*, homes(name, town)')
-    .gte('booking_date', from).lte('booking_date', to).order('booking_date').order('arrival_time');
-  const all = (data ?? []) as Row[];
-  const bookings = showCancelled ? all : all.filter((b) => b.status !== 'cancelled');
-  const byDay = (d: string) => bookings.filter((b) => b.booking_date === d);
+  const [{ data }, { data: ev }] = await Promise.all([
+    supabase.from('bookings').select('*, homes(name, town)')
+      .gte('booking_date', from).lte('booking_date', to).order('booking_date').order('arrival_time'),
+    supabase.from('events').select('*, venues(name, town), films(title)')
+      .gte('event_date', from).lte('event_date', to),
+  ]);
+  const entries: Entry[] = [
+    ...((data ?? []) as Row[]).map((b) => ({
+      id: b.id, date: b.booking_date, start: b.arrival_time, end: b.end_time, href: `/bookings/${b.id}`, name: b.homes.name, town: b.homes.town,
+      label: b.type === 'taster' ? 'Free taster' : 'Paid', cancelled: b.status === 'cancelled', chip: chip[b.status], badge: <BookingBadge status={b.status} />,
+    })),
+    ...((ev ?? []) as EventRow[]).map((e) => ({
+      id: e.id, date: e.event_date, start: e.arrival_time, end: e.end_time, href: `/popups/${e.id}`, name: `★ ${eventTitle(e)}`, town: e.venues.name,
+      label: 'Pop-up', cancelled: e.status === 'cancelled', chip: eventChip[e.status], badge: <Badge tone="purple">{eventStatusLabel[e.status]}</Badge>,
+    })),
+  ].sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
+  const bookings = showCancelled ? entries : entries.filter((b) => !b.cancelled);
+  const byDay = (d: string) => bookings.filter((b) => b.date === d);
 
   const days: string[] = [];
   for (let d = gridStart; d <= gridEnd; d = addDays(d, 1)) days.push(d);
@@ -61,12 +88,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
               <ul className="space-y-2">
                 {byDay(d).map((b) => (
                   <li key={b.id}>
-                    <Link href={`/bookings/${b.id}`} className="card flex items-center justify-between gap-3 px-4 py-3.5">
+                    <Link href={b.href} className="card flex items-center justify-between gap-3 px-4 py-3.5">
                       <div className="min-w-0">
-                        <p className="font-medium">{fmtTime(b.arrival_time)} · {b.homes.name}</p>
-                        <p className="text-xs text-stone-500">{b.homes.town} · {b.type === 'taster' ? 'Free taster' : 'Paid'}</p>
+                        <p className="font-medium">{fmtTime(b.start)} · {b.name}</p>
+                        <p className="text-xs text-stone-500">{b.town} · {b.label}</p>
                       </div>
-                      <BookingBadge status={b.status} />
+                      {b.badge}
                     </Link>
                   </li>
                 ))}
@@ -110,8 +137,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                 <ul className="mt-1 space-y-1">
                   {byDay(d).map((b) => (
                     <li key={b.id}>
-                      <Link href={`/bookings/${b.id}`} className={`block truncate rounded border px-1.5 py-0.5 text-xs ${chip[b.status]}`} title={`${b.homes.name} ${fmtTime(b.arrival_time)}–${fmtTime(b.end_time)}`}>
-                        {fmtTime(b.arrival_time)} {b.homes.name}{b.type === 'taster' ? ' (taster)' : ''}
+                      <Link href={b.href} className={`block truncate rounded border px-1.5 py-0.5 text-xs ${b.chip}`} title={`${b.name}${b.label === 'Pop-up' ? ` at ${b.town}` : ''} ${fmtTime(b.start)}–${fmtTime(b.end)}`}>
+                        {fmtTime(b.start)} {b.name}{b.label === 'Free taster' ? ' (taster)' : ''}
                       </Link>
                     </li>
                   ))}
@@ -124,6 +151,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
           <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-400" />Provisional</span>
           <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-emerald-500" />Confirmed</span>
           <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-sky-400" />Completed</span>
+          <span><span className="mr-1 inline-block h-2 w-2 rounded-full bg-violet-500" />★ Pop-up screening</span>
         </p>
       </div>
     </>

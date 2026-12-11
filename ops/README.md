@@ -44,6 +44,10 @@ UK formats throughout: £ (stored as integer pence), DD/MM/YYYY, and "today" in 
 | The compliance pack is a PDF made on demand: insurance, DBS details, each kit's PAT dates, and the home's licence and agreement, with copies of the certificates added (PDFs and JPEG/PNG photos). The DBS certificate copy is only added if ticked | `src/lib/compliance-pack.ts` | |
 | Leads can be imported from a spreadsheet (.xlsx or .csv, such as a CQC directory export) at **Leads → Import**. Homes not registered for older people are left out unless ticked; homes already in the app (same CQC location, or same name and postcode) are skipped | `src/lib/domain/lead-import.ts` | unique index `homes_one_per_cqc_location` |
 | **Phone only**: sole traders and partnerships must not get marketing emails (PECR). They're highlighted in red on Leads, with a filter, and their email is struck through. Charities, councils and companies in doubt are marked "Check before emailing" | same; `RouteBadge` | `homes.contact_route` |
+| **Pop-up cinema** (public screenings at hired venues) is a separate section, **More → Pop-up cinema**. A screening can only be **confirmed** (or put on sale) when: a film is chosen; its single-title **film licence is confirmed** with a reference; there's a **venue agreement** (file or written terms); the venue's **premises licence covers films**, or a **Temporary Event Notice** has been acknowledged (at most 499 people); tickets are within the venue's **capacity**; an **age rating** is set; the venue has a **risk assessment** from the year before; and **public liability insurance** covers the date. Edits to a confirmed screening, or to its venue, are re-checked | `src/lib/domain/popups.ts` | `event_blockers()`, constraint triggers `events_checklist`, `venues_recheck` |
+| TEN timing: a standard TEN needs 10 clear working days (not counting the day the council gets it, the event day, weekends or bank holidays); 5 to 9 is a late TEN; under 5 isn't valid. Today warns a week before the deadline | same (`tenTiming`) | |
+| **One diary**: a care-home booking and a pop-up screening can't overlap (get-in to clear-out), and nor can two screenings | form error | exclusion constraint `no_double_event`, triggers `bookings_no_event_clash`, `events_no_booking_clash` |
+| Only ticketed screenings go **on sale**, and listing text is only offered once the film licence is confirmed. Care-home visits are never advertised | `popups/[id]` | constraint `event_on_sale_ticketed` |
 | Only Callum can read or write anything | | RLS on every table: `owner_id = auth.uid()`; storage limited to his own folder |
 | Nothing public | every route needs sign-in (`src/proxy.ts`); `noindex` headers and `robots.txt` | private bucket; files only via 60-second signed URLs |
 
@@ -53,7 +57,7 @@ Bookings and licences belong to the **home**, not the client record. A free tast
 
 1. Create a project at supabase.com and choose the **London (eu-west-2)** region.
 2. Apply the migrations in `supabase/migrations/`, in filename order. Use either:
-   - the **SQL editor**: paste `supabase/setup.sql` (all migrations in one file) and run it. **Upgrading an existing project?** Run only the upgrades you haven't run yet, once each, in order: `supabase/phase2.sql`, `supabase/phase3.sql`, `supabase/phase4.sql`, then `supabase/lead-import.sql`; or
+   - the **SQL editor**: paste `supabase/setup.sql` (all migrations in one file) and run it. **Upgrading an existing project?** Run only the upgrades you haven't run yet, once each, in order: `supabase/phase2.sql`, `supabase/phase3.sql`, `supabase/phase4.sql`, `supabase/lead-import.sql`, then `supabase/popups.sql`; or
    - the CLI (installed as a dev dependency):
      ```bash
      npx supabase login

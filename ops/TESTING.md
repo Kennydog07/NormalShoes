@@ -192,6 +192,31 @@ No SQL to run. **Load demo data** first, so the reports have something to show.
 ### Z4. Tidy up
 - [ ] **Clear demo data**. Expect: Reports show only your own figures and the banner goes.
 
+## Pop-up cinema, Part 1: venues, screenings and the rules
+
+First, in Supabase → SQL Editor, run `supabase/popups.sql` once. Then **Load demo data** (Settings).
+
+### P1. Venues
+- [ ] **More → Pop-up cinema → Venues**: two demo venues. Steyning Centre shows "Licensed for films"; The Old Barn Garden shows "Needs a TEN" and "Risk assessment due".
+- [ ] Add a venue of your own. Open it: an amber box says screenings there need a TEN until you tick that its premises licence covers films.
+- [ ] Fill in its **risk assessment** and save. **Download PDF**: it lists every check, ticked or not, with your notes and the review date.
+
+### P2. Screenings and the checklist
+- [ ] **Screenings**: the demo Steyning screening is **Confirmed**; the Old Barn one is a **Draft** with things to do.
+- [ ] Open the draft. Expect: a checklist with amber marks for the film licence, the TEN, the agreement and the risk assessment, and no **Confirm** button.
+- [ ] Edit it: set the licence to Confirmed with a reference, write some agreement terms, and enter dates the TEN was given and acknowledged. The list at the bottom of the form shrinks as you go. Only the venue's risk assessment is left: do it on the venue page, come back, and **Confirm screening**.
+- [ ] **Mark on sale**. Expect: a **Listing text** box to copy for posters.
+- [ ] On the confirmed Steyning screening, edit the tickets to more than 120. Expect: it refuses to save, saying there are more tickets than the venue holds.
+- [ ] New screening at The Old Barn with **Temporary Event Notice**, about 10 days ahead. Expect: the form says the last day to give the notice; within a week of it, Today shows an alert.
+
+### P3. One diary
+- [ ] Book a care-home visit at the same time as a screening's get-in to clear-out. Expect: it refuses, saying it clashes with a pop-up screening (and the other way round).
+- [ ] **Calendar**: screenings show in purple with a ★, next to the care-home visits. **Today**: a "Pop-up screenings, next two weeks" card.
+
+### P4. Tidy up
+- [ ] Cancel a screening (a reason is needed), then delete it. Expect: only drafts and cancelled screenings can be deleted.
+- [ ] **Clear demo data**. Expect: the demo venues and screenings go; your own stay.
+
 ## Reporting back
 
 For each problem, say which scenario it was, what you expected and what happened. A screenshot helps.

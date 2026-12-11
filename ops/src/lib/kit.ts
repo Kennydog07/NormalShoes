@@ -18,12 +18,17 @@ export async function equipmentList(supabase: SupabaseClient, today: ISODate, pa
   }));
 }
 
-/** Kits booked (provisional or confirmed) in the next fortnight. */
+/** Kits booked (provisional or confirmed) in the next fortnight, at care homes or pop-ups. */
 export async function kitsInUseSoon(supabase: SupabaseClient, today: ISODate): Promise<Set<string>> {
-  const { data, error } = await supabase.from('bookings').select('kit_id').in('status', ['provisional', 'confirmed'])
-    .gte('booking_date', today).lte('booking_date', addDays(today, 14)).not('kit_id', 'is', null);
-  if (error) throw new Error(error.message);
-  return new Set((data ?? []).map((r) => r.kit_id as string));
+  const [b, e] = await Promise.all([
+    supabase.from('bookings').select('kit_id').in('status', ['provisional', 'confirmed'])
+      .gte('booking_date', today).lte('booking_date', addDays(today, 14)).not('kit_id', 'is', null),
+    supabase.from('events').select('kit_id').in('status', ['draft', 'confirmed', 'on_sale'])
+      .gte('event_date', today).lte('event_date', addDays(today, 14)).not('kit_id', 'is', null),
+  ]);
+  if (b.error) throw new Error(b.error.message);
+  if (e.error) throw new Error(e.error.message);
+  return new Set([...(b.data ?? []), ...(e.data ?? [])].map((r) => r.kit_id as string));
 }
 
 export async function policies(supabase: SupabaseClient): Promise<InsurancePolicy[]> {

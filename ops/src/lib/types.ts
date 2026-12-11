@@ -373,3 +373,75 @@ export interface DbsCheck {
   notes: string | null;
   is_demo: boolean;
 }
+
+// ---------------------------------------------------------------------------
+// Pop-up cinema
+// ---------------------------------------------------------------------------
+export interface Venue {
+  id: string;
+  name: string;
+  address_line1: string | null;
+  address_line2: string | null;
+  town: string | null;
+  county: string | null;
+  postcode: string | null;
+  contact_name: string | null;
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+  capacity: number | null;
+  hire_basis: import('./domain/popups').HireBasis;
+  hire_fee_pence: number | null;
+  hire_share_pct: number | null;
+  premises_licence_films: boolean;
+  premises_licence_number: string | null;
+  step_free: boolean | null;
+  has_power: boolean | null;
+  blackout: boolean | null;
+  stage: import('./domain/popups').VenueStage;
+  risk_assessed_on: ISODate | null;
+  risk_assessed_by: string | null;
+  risk_checks: string[];
+  risk_notes: string | null;
+  notes: string | null;
+  is_demo: boolean;
+  created_at: string;
+}
+
+export interface PopEvent {
+  id: string;
+  venue_id: string;
+  film_id: string | null;
+  title: string | null;
+  event_date: ISODate;
+  arrival_time: string;
+  start_time: string | null;
+  end_time: string;
+  kit_id: string | null;
+  kind: import('./domain/popups').EventKind;
+  ticket_price_pence: number | null;
+  capacity: number | null;
+  hire_fee_pence: number | null;
+  age_rating: string | null;
+  status: import('./domain/popups').EventStatus;
+  cancelled_reason: string | null;
+  licence_status: import('./domain/popups').FilmLicenceStatus;
+  licence_provider: string | null;
+  licence_reference: string | null;
+  licence_min_fee_pence: number | null;
+  licence_share_pct: number | null;
+  licence_copy_path: string | null;
+  agreement_path: string | null;
+  agreement_terms: string | null;
+  permission: import('./domain/popups').EventPermission;
+  ten_council: string | null;
+  ten_reference: string | null;
+  ten_sent_on: ISODate | null;
+  ten_accepted_on: ISODate | null;
+  notes: string | null;
+  is_demo: boolean;
+}
+
+export function venueAddress(v: Pick<Venue, 'address_line1' | 'address_line2' | 'town' | 'postcode'>): string {
+  return [v.address_line1, v.address_line2, v.town, v.postcode].filter(Boolean).join(', ');
+}

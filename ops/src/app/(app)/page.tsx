@@ -8,6 +8,7 @@ import { getSettings } from '@/lib/data';
 import { addDays, addMonths, fmtDate, fmtDateLong, fmtMonthShort, fmtTime, startOfMonth, startOfWeek, todayLondon, ukTaxYear } from '@/lib/domain/dates';
 import { fmtMoney, fmtMoneyShort } from '@/lib/domain/money';
 import { monthlyMoney, moneyBetween, visitsByMonth } from '@/lib/domain/reports';
+import { eventsBetween, eventTitle } from '@/lib/popups';
 import { plData, visitRows } from '@/lib/report-data';
 import { requireUser } from '@/lib/supabase/server';
 import { LEAD_STAGES, mapsUrl, type Activity, type Booking, type Client, type Home, type Lead } from '@/lib/types';
@@ -22,12 +23,13 @@ export default async function Dashboard() {
   const settings = await getSettings(supabase);
   const today = todayLondon();
   const weekStart = startOfWeek(today);
-  const [{ data: bk }, { data: fu }, { data: leads }, alerts] = await Promise.all([
+  const [{ data: bk }, { data: fu }, { data: leads }, alerts, popups] = await Promise.all([
     supabase.from('bookings').select('*, homes(*), visits(id)').gte('booking_date', weekStart).lte('booking_date', addDays(weekStart, 6))
       .neq('status', 'cancelled').order('booking_date').order('arrival_time'),
     supabase.from('activities').select('*, homes(id, name, phone, leads(id), clients(id))').eq('follow_up_done', false).lte('follow_up_on', today).order('follow_up_on'),
     supabase.from('leads').select('stage').is('converted_at', null),
     getAlerts(supabase, settings),
+    eventsBetween(supabase, today, addDays(today, 13)),
   ]);
   const week = (bk ?? []) as BookingRow[];
   const todays = week.filter((b) => b.booking_date === today);
@@ -84,6 +86,26 @@ export default async function Dashboard() {
               </ul>
             )}
           </Card>
+
+          {popups.length > 0 && (
+            <Card title="Pop-up screenings, next two weeks" actions={<Link href="/popups" className="link text-sm">All</Link>}>
+              <ul className="divide-y divide-stone-100">
+                {popups.map((e) => (
+                  <li key={e.id}>
+                    <Link href={`/popups/${e.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 hover:bg-stone-50">
+                      <div className="min-w-0">
+                        <p className="font-medium">{e.event_date === today ? 'Today' : fmtDateLong(e.event_date)} · {eventTitle(e)}</p>
+                        <p className="text-sm text-stone-500">{e.venues.name} · get-in {fmtTime(e.arrival_time)}{e.start_time ? `, film ${fmtTime(e.start_time)}` : ''}</p>
+                      </div>
+                      {e.status === 'draft'
+                        ? <Badge tone={e.blockers.length ? 'red' : 'amber'}>{e.blockers.length ? `Draft · ${e.blockers.length} to do` : 'Draft'}</Badge>
+                        : <Badge tone={e.blockers.length ? 'red' : 'purple'}>{e.blockers.length ? 'Checklist lapsed' : e.status === 'on_sale' ? 'On sale' : 'Confirmed'}</Badge>}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           <Card title={<>Follow-ups due {followUps.length > 0 && <Badge tone="red">{followUps.length}</Badge>}</>}>
             {followUps.length === 0 ? <Empty>No follow-ups due.</Empty> : (

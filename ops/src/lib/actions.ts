@@ -13,6 +13,23 @@ export function friendlyDbError(e: { message?: string; code?: string } | null | 
   if (msg.includes('Booking cannot be confirmed:')) {
     return msg.replace('Booking cannot be confirmed:', 'This booking cannot be confirmed yet:');
   }
+  if (msg.includes('Event cannot be confirmed:')) {
+    return msg.replace('Event cannot be confirmed:', 'This screening can’t be confirmed yet:');
+  }
+  if (msg.includes('would break a confirmed event')) return msg.replace(/^.*?(This change would break)/, '$1');
+  if (msg.includes('diary_clash')) {
+    return msg.includes('pop-up')
+      ? 'This clashes with a pop-up screening at the same time. You can only be in one place at a time, so pick another time or cancel the screening first.'
+      : 'This clashes with a care-home booking at the same time. You can only be in one place at a time, so pick another time or cancel that booking first.';
+  }
+  if (msg.includes('no_double_event')) return 'This clashes with another pop-up screening at the same time.';
+  if (msg.includes('event_end_after_arrival')) return 'The clear-out time must be after the get-in time.';
+  if (msg.includes('event_start_in_slot')) return 'The film must start between the get-in and clear-out times.';
+  if (msg.includes('event_cancel_reason')) return 'Give a reason for cancelling.';
+  if (msg.includes('event_on_sale_ticketed')) return 'Only ticketed screenings go on sale. A hired screening is sold by the venue.';
+  if (msg.includes('event_ten_dates')) return 'The council can’t acknowledge the notice before it was sent.';
+  if (msg.includes('events_venue_id_fkey')) return 'This venue has screenings, so it can’t be deleted. Mark it as dropped instead.';
+  if (msg.includes('events_film_id_fkey')) return 'This film is booked for a pop-up screening, so it stays in the library.';
   if (msg.includes('no_double_booking')) {
     return 'This clashes with another booking at the same time. You can only be at one visit at a time, so pick another time or cancel the other booking first.';
   }

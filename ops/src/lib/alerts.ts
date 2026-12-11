@@ -9,6 +9,8 @@ import { fmtMoney } from './domain/money';
 import { unbilled } from './invoicing';
 import { complianceAlerts } from './domain/kit-compliance';
 import { dbsChecks, equipmentList, kitsInUseSoon, policies } from './kit';
+import { tenTiming } from './domain/popups';
+import { eventsBetween, eventTitle } from './popups';
 import type { Booking, Invoice, Settings } from './types';
 
 export interface AppAlert {
@@ -114,6 +116,23 @@ export async function getAlerts(supabase: SupabaseClient, settings: Settings): P
     requiredCoverPence: settings.required_public_liability_pence,
     equipment: equipment.map((e) => ({ ...e, tests: e.pat_tests })), kitsInUseSoon: soon, policies: pols, dbs,
   }));
+
+  // Pop-up screenings: Temporary Event Notices due, and screenings not yet confirmed.
+  for (const e of await eventsBetween(supabase, today, addDays(today, 60))) {
+    if (e.status !== 'draft' && e.status !== 'confirmed' && e.status !== 'on_sale') continue;
+    const name = `${eventTitle(e)} (${fmtDate(e.event_date)})`;
+    const ten = tenTiming(e, today);
+    if (e.status === 'draft' && (ten.state === 'late_only' || ten.state === 'too_late' || ten.state === 'sent_too_late')) {
+      out.push({ key: `ten-${e.id}`, severity: 'urgent', href: `/popups/${e.id}`, title: `${name}: ${ten.state === 'late_only' ? 'too late for a standard TEN' : 'too late for a TEN'}`, detail: ten.state === 'late_only' ? 'Only a late TEN is possible now, and any objection stops the event.' : 'Move the date, or use a venue licensed for films.' });
+    } else if (ten.state === 'to_send' && ten.daysLeft <= 7) {
+      out.push({ key: `ten-${e.id}`, severity: 'warning', href: `/popups/${e.id}`, title: `${name}: give the TEN by ${fmtDate(ten.deadline)}`, detail: 'Temporary Event Notice to the council, copied to the police and environmental health.' });
+    }
+    if (e.blockers.length && e.status !== 'draft') {
+      out.push({ key: `pop-${e.id}`, severity: 'urgent', href: `/popups/${e.id}`, title: `${name}: checklist has lapsed`, detail: e.blockers.map((b) => b.message).join(' ') });
+    } else if (e.blockers.length && e.event_date <= addDays(today, 21)) {
+      out.push({ key: `pop-${e.id}`, severity: 'warning', href: `/popups/${e.id}`, title: `${name}: not confirmed yet`, detail: `${e.blockers.length} to do: ${e.blockers.map((b) => b.message).join(' ')}` });
+    }
+  }
 
   const rank = { urgent: 0, warning: 1, info: 2 };
   return out.sort((a, b) => rank[a.severity] - rank[b.severity]);
