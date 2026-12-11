@@ -45,6 +45,12 @@ describe.skipIf(!url)('demo data against the real schema', () => {
     expect(await count(`select count(*) n from licences where recharged_at is not null`)).toBe(1);
     expect(await count(`select total_pence n from invoices where number = 'DEMO-0001'`)).toBe(13900 + 17600);
     expect(await count(`select count(*) n from expenses where is_demo`)).toBe(5);
+    // Equipment: the failed extension reel went in for repair by itself.
+    expect(await count(`select count(*) n from equipment where is_demo`)).toBe(6);
+    expect((await pg.query(`select status from equipment where name = '4-way extension reel'`)).rows[0].status).toBe('repair');
+    expect(await count(`select count(*) n from insurance_policies where is_demo`)).toBe(2);
+    expect(await count(`select count(*) n from expenses where policy_id is not null`)).toBe(1);
+    expect(await count(`select count(*) n from dbs_checks where is_demo`)).toBe(1);
   });
 
   it('Downsview Court bookings cannot be confirmed (contract unsigned, no licence copy)', async () => {
@@ -63,5 +69,6 @@ describe.skipIf(!url)('demo data against the real schema', () => {
     expect(await count(`select count(*) n from studios`)).toBe(14); // studios are Callum's, not demo
     expect(await count(`select count(*) n from invoices`)).toBe(0);
     expect(await count(`select count(*) n from expenses`)).toBe(0);
+    for (const t of ['equipment', 'pat_tests', 'insurance_policies', 'dbs_checks']) expect(await count(`select count(*) n from ${t}`)).toBe(0);
   });
 });

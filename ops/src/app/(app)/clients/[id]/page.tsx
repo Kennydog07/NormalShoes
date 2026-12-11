@@ -48,7 +48,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     <>
       <PageHeader back={{ href: '/clients', label: 'Clients' }} title={home.name}
         subtitle={<span className="flex flex-wrap items-center gap-2"><ClientBadge status={client.status} /> {fmtMoney(client.price_pence)} per visit · {home.town}</span>}
-        actions={<LinkButton href={`/bookings/new?home=${home.id}`}>+ Booking</LinkButton>} />
+        actions={<><LinkButton href={`/compliance?tab=pack&home=${home.id}`} variant="secondary">Compliance pack</LinkButton><LinkButton href={`/bookings/new?home=${home.id}`}>+ Booking</LinkButton></>} />
 
       {blockersToday.length > 0 ? (
         <div className="mb-4">

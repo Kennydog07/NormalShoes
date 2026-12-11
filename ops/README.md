@@ -6,8 +6,9 @@ Private business app for Normal Shoes' big-screen film afternoons in care homes.
 - **Phase 1:** sign-in, leads pipeline, clients and contacts, booking agreements (PDF), licences (including Normal Shoes-managed PVSLs), bookings and calendar, and the booking rule.
 - **Phase 2:** the visit log (works with no signal), the film library and studios, and the Filmbank quarterly return (CSV and PDF).
 - **Phase 3:** invoices (draft → issued → paid, PDF, email or mark as sent), licence recharges, expenses with receipt photos, and mileage at the HMRC rates.
+- **Phase 4:** equipment and kits, PAT tests (one item or a whole session), insurance, DBS, a compliance pack PDF for care homes, and alerts for all of them.
 
-Still to come: equipment/PAT/insurance/DBS and the compliance pack (4), and reports, settings and exports (5).
+Still to come: reports, settings and exports (5).
 
 ## Stack
 
@@ -35,6 +36,10 @@ UK formats throughout: £ (stored as integer pence), DD/MM/YYYY, and "today" in 
 | A visit or a licence recharge can only be on one live invoice. Only completed visits at that home can be billed, and free tasters never are. An invoiced booking can't be cancelled or moved. Voiding frees its lines to be billed again | "To bill" list | triggers `check_invoice_line`, `protect_invoiced_booking` |
 | Not VAT registered: invoices show "No VAT is charged" and carry no VAT line | invoice PDF | |
 | Mileage at 45p a mile for the first 10,000 business miles in the UK tax year (6 April to 5 April), then 25p. Rates are in Settings | `src/lib/domain/invoicing.ts` (`priceMileage`) | one claim per visit (`expenses_one_mileage_per_visit`) |
+| PAT: an item is due a set number of months after its last **pass** (12 by default, or its own interval). The newest test decides: a fail puts it in for repair, and a later pass puts it back in service. Failed, overdue or never-tested items are flagged on the booking that takes their kit, and are urgent on Today when the kit is booked in the next fortnight | `src/lib/domain/kit-compliance.ts` | triggers `check_pat_test`, `pat_fail_to_repair` |
+| Insurance: no current public liability is urgent; cover below the amount in Settings (£5m by default), a missing certificate, or a policy ending within the alert days is flagged. A policy is renewed when one of the same type starts by the day after it ends | same | |
+| DBS: current for 36 months from issue (Settings), or while the Update Service subscription is renewed | same | |
+| The compliance pack is a PDF made on demand: insurance, DBS details, each kit's PAT dates, and the home's licence and agreement, with copies of the certificates added (PDFs and JPEG/PNG photos). The DBS certificate copy is only added if ticked | `src/lib/compliance-pack.ts` | |
 | Only Callum can read or write anything | | RLS on every table: `owner_id = auth.uid()`; storage limited to his own folder |
 | Nothing public | every route needs sign-in (`src/proxy.ts`); `noindex` headers and `robots.txt` | private bucket; files only via 60-second signed URLs |
 
@@ -44,7 +49,7 @@ Bookings and licences belong to the **home**, not the client record. A free tast
 
 1. Create a project at supabase.com and choose the **London (eu-west-2)** region.
 2. Apply the migrations in `supabase/migrations/`, in filename order. Use either:
-   - the **SQL editor**: paste `supabase/setup.sql` (all migrations in one file) and run it. **Upgrading an existing project?** Run only the upgrades you haven't run yet, once each, in order: `supabase/phase2.sql`, then `supabase/phase3.sql`; or
+   - the **SQL editor**: paste `supabase/setup.sql` (all migrations in one file) and run it. **Upgrading an existing project?** Run only the upgrades you haven't run yet, once each, in order: `supabase/phase2.sql`, `supabase/phase3.sql`, then `supabase/phase4.sql`; or
    - the CLI (installed as a dev dependency):
      ```bash
      npx supabase login
@@ -111,7 +116,7 @@ Open http://localhost:3000, sign in, then go to **Settings → Load demo data** 
 
 ## Tests
 
-For a hands-on walkthrough of every Phase 1 to 3 feature on phone and laptop, see [TESTING.md](TESTING.md).
+For a hands-on walkthrough of every Phase 1 to 4 feature on phone and laptop, see [TESTING.md](TESTING.md).
 
 
 ```bash
@@ -127,6 +132,8 @@ Unit tests cover:
 - the contract clause swap
 - rendering the contract PDF
 - Filmbank quarters (calendar and licence-year, including the Nov–Jan wrap), return rows and their warnings, CSV escaping
+- PAT status (intervals, due soon, overdue, the newest test deciding), insurance and DBS validity, insurance cover parsing, every compliance alert
+- the compliance pack: the summary PDF, and attaching PDFs and photos while reporting files that can't be attached
 - invoicing: overdue status, due dates, which visits are billable, line totals, recharge lines, the invoice email text, mileage across the 10,000-mile threshold and tax years, expense totals
 
 ```bash
@@ -139,7 +146,8 @@ Spins up a throwaway local Postgres (needs Postgres 15+ binaries; set `PG_BIN` i
 - RLS (another user and anonymous visitors see nothing)
 - the visit log: only confirmed, past bookings; safety note required; resending a queued visit updates it rather than duplicating it; new films are matched by title and year; logged bookings are pinned; shown films can't be deleted; RLS on visits, films and studios
 - invoices: totals kept in step, nothing billed twice, issuing only through `issue_invoice`, gap-free numbering per user, issued invoices locked, allowed status moves, voiding freeing recharges, one mileage claim per visit, RLS
-- that the demo data (including films, logged visits, invoices and expenses) loads and clears without breaking any constraint, and without using up a real invoice number
+- equipment and PAT: a fail needs a note and sends the item for repair, a later pass restores it, an older fail entered late doesn't, one test per day, none in the future; insurance dates; Update Service renewal; one expense per premium; RLS, including tests on someone else's equipment
+- that the demo data (including films, logged visits, invoices, expenses, equipment and insurance) loads and clears without breaking any constraint, and without using up a real invoice number
 
 ```bash
 npm run lint

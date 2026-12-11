@@ -30,3 +30,15 @@ export function InvoiceBadge({ view, daysOverdue }: { view: import('@/lib/domain
   return <Badge tone="grey">Void</Badge>;
 }
 
+
+export function PatBadge({ state, daysLeft }: { state: import('@/lib/domain/kit-compliance').PatState; daysLeft?: number | null }) {
+  switch (state) {
+    case 'ok': return <Badge tone="green">PAT OK</Badge>;
+    case 'due_soon': return <Badge tone="amber">PAT due{daysLeft != null ? ` in ${daysLeft}d` : ''}</Badge>;
+    case 'overdue': return <Badge tone="red">PAT overdue</Badge>;
+    case 'never_tested': return <Badge tone="red">No PAT test</Badge>;
+    case 'failed': return <Badge tone="red">Failed / repair</Badge>;
+    case 'not_needed': return <Badge tone="grey">No PAT needed</Badge>;
+    case 'retired': return <Badge tone="grey">Retired</Badge>;
+  }
+}

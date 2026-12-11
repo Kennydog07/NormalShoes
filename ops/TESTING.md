@@ -1,4 +1,4 @@
-# Testing Phases 1 to 3
+# Testing Phases 1 to 4
 
 About 15 minutes to set up, then about 30 minutes to work through. Use a laptop **and** a phone. Note anything that's wrong, confusing or slow, along with the screen it was on.
 
@@ -143,6 +143,33 @@ Run `supabase/phase3.sql` in Supabase first (once). Then **Clear demo data** and
 
 ### U. Tidy up
 - [ ] **Clear demo data**. Expect: all DEMO invoices and demo expenses are gone; your own records stay.
+
+## Phase 4: equipment and compliance
+
+Run `supabase/phase4.sql` in Supabase first (once). Then **Clear demo data** and **Load demo data** again.
+
+### V. Equipment and PAT
+- [ ] **More → Equipment**: Demo kit 1 lists six items. The Blu-ray player shows **PAT overdue**, the extension reel **Failed / repair**, the projector **PAT due**, and the screen and HDMI cable **No PAT needed**.
+- [ ] Today shows urgent alerts for the Blu-ray player and the extension reel, because the kit is booked in the next fortnight.
+- [ ] Open an upcoming Seaview booking. Expect: a red box saying 2 items in the kit aren't safe to take.
+- [ ] **PAT** tab → **Record a PAT session**: tick the Blu-ray player, choose a certificate photo, save. Expect: it shows PAT OK, and its alert goes.
+- [ ] Open the extension reel and record a **Pass**. Expect: it goes back in service. Record a **Fail** without notes. Expect: "Say what failed."
+- [ ] **+ Add** an item; untick "Needs PAT" for a cable. **Retire** an item, then show retired items.
+- [ ] On the projector, **Add £899.00 purchase to expenses**. It appears in Expenses under Equipment, and the button goes.
+
+### W. Insurance and DBS
+- [ ] **Compliance → Insurance**: the demo public liability policy (£5m, current) and the equipment policy ending in 25 days, which also shows on Today.
+- [ ] Edit the public liability policy and upload its certificate. Expect: the "certificate not uploaded" alert goes.
+- [ ] Add a policy with cover "2m". Expect: it saves as £2m. (Delete it afterwards.)
+- [ ] **DBS**: the demo enhanced check, renew by about six months from now. Edit it, tick the Update Service without a renewal date. Expect: an error asking for it.
+
+### X. Compliance pack
+- [ ] Open The Laurels client → **Compliance pack**. With the defaults, **Download pack**. Expect: a PDF with insurance, DBS details (number and date), Demo kit 1's PAT dates with the failed or overdue items marked, The Laurels' licence and agreement, then copies of the certificates you uploaded.
+- [ ] Tick **DBS certificate**, but don't upload a DBS copy. Expect: the pack lists it as not attached.
+- [ ] Phone: make a pack and open it from the download.
+
+### Y. Tidy up
+- [ ] **Clear demo data**. Expect: the demo equipment, PAT tests, policies and DBS check are gone; anything you added yourself stays.
 
 ## Reporting back
 

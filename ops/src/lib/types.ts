@@ -183,6 +183,9 @@ export interface Settings {
   ns_recharge_fee_pence: number | null;
   filmbank_quarters: 'calendar' | 'licence_year';
   taster_requires_contract: boolean;
+  pat_interval_months: number;
+  dbs_recheck_months: number;
+  required_public_liability_pence: number;
 }
 
 export function homeAddress(h: Pick<Home, 'address_line1' | 'address_line2' | 'town' | 'county' | 'postcode'>): string {
@@ -299,6 +302,68 @@ export interface Expense {
   booking_id: string | null;
   licence_id: string | null;
   miles: number | null;
+  notes: string | null;
+  is_demo: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Phase 4: equipment, PAT, insurance, DBS
+// ---------------------------------------------------------------------------
+export interface Equipment {
+  id: string;
+  kit_id: string | null;
+  name: string;
+  category: string;
+  make: string | null;
+  model: string | null;
+  serial_number: string | null;
+  purchased_on: ISODate | null;
+  cost_pence: number | null;
+  supplier: string | null;
+  warranty_until: ISODate | null;
+  needs_pat: boolean;
+  pat_interval_months: number | null;
+  status: 'in_service' | 'repair' | 'retired';
+  retired_on: ISODate | null;
+  notes: string | null;
+  is_demo: boolean;
+}
+
+export interface PatTest {
+  id: string;
+  equipment_id: string;
+  tested_on: ISODate;
+  result: 'pass' | 'fail';
+  tester: string | null;
+  certificate_path: string | null;
+  notes: string | null;
+}
+
+export interface InsurancePolicy {
+  id: string;
+  kind: string;
+  insurer: string;
+  policy_number: string | null;
+  cover_pence: number | null;
+  start_date: ISODate;
+  end_date: ISODate;
+  premium_pence: number | null;
+  certificate_path: string | null;
+  notes: string | null;
+  is_demo: boolean;
+}
+
+export interface DbsCheck {
+  id: string;
+  person_name: string;
+  level: string;
+  workforce: string;
+  certificate_number: string | null;
+  issued_on: ISODate;
+  update_service: boolean;
+  update_service_renews_on: ISODate | null;
+  last_checked_on: ISODate | null;
+  certificate_path: string | null;
   notes: string | null;
   is_demo: boolean;
 }

@@ -1,10 +1,10 @@
+import Link from 'next/link';
 import { ActionButton, DraftForm } from '@/components/draft-form';
 import { Badge, Card, PageHeader } from '@/components/ui';
 import { getSettings } from '@/lib/data';
 import { penceToInput } from '@/lib/domain/money';
 import { requireUser } from '@/lib/supabase/server';
-import type { Kit } from '@/lib/types';
-import { addKit, clearDemo, loadDemo, saveSettings, setKitActive } from './actions';
+import { clearDemo, loadDemo, saveSettings } from './actions';
 
 export const metadata = { title: 'Settings' };
 
@@ -21,10 +21,7 @@ function F({ label, name, hint, ...p }: { label: string; name: string; hint?: st
 export default async function SettingsPage() {
   const { supabase } = await requireUser();
   const s = await getSettings(supabase);
-  const [{ data: kits }, { count: demo }] = await Promise.all([
-    supabase.from('kits').select('*').order('name'),
-    supabase.from('homes').select('id', { count: 'exact', head: true }).eq('is_demo', true),
-  ]);
+  const { count: demo } = await supabase.from('homes').select('id', { count: 'exact', head: true }).eq('is_demo', true);
 
   return (
     <>
@@ -76,7 +73,14 @@ export default async function SettingsPage() {
                 </div>
                 <div />
                 <F label="Mileage rate (£ per mile)" name="mileage_rate" inputMode="decimal" defaultValue={penceToInput(s.mileage_rate_pence)} hint="HMRC: 45p for the first 10,000 business miles." />
-                <F label="Rate after 10,000 miles (£)" name="mileage_rate_after_10k" inputMode="decimal" defaultValue={penceToInput(s.mileage_rate_after_10k_pence)} hint="HMRC: 25p. Used from phase 3." />
+                <F label="Rate after 10,000 miles (£)" name="mileage_rate_after_10k" inputMode="decimal" defaultValue={penceToInput(s.mileage_rate_after_10k_pence)} hint="HMRC: 25p." />
+              </section>
+
+              <section className="grid gap-4 sm:grid-cols-3">
+                <h3 className="font-semibold sm:col-span-3">Equipment, insurance and DBS</h3>
+                <F label="PAT test every (months)" name="pat_interval_months" type="number" defaultValue={s.pat_interval_months} hint="Default for items without their own interval. 12 is usual for portable kit." />
+                <F label="DBS counts as current for (months)" name="dbs_recheck_months" type="number" defaultValue={s.dbs_recheck_months} hint="Many care homes ask for a check within 3 years (36), unless you’re on the Update Service." />
+                <F label="Public liability cover homes expect (£)" name="required_public_liability" defaultValue={String(s.required_public_liability_pence / 100)} hint="Usually 5,000,000. Lower cover is flagged." />
               </section>
 
               <section className="grid gap-4 sm:grid-cols-3">
@@ -96,24 +100,12 @@ export default async function SettingsPage() {
           </DraftForm>
         </Card>
 
-        <Card title="Kit">
-          <ul className="mb-4 divide-y divide-stone-100">
-            {((kits ?? []) as Kit[]).map((k) => (
-              <li key={k.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                <div><p className="font-medium">{k.name} {!k.active && <Badge>Retired</Badge>}</p><p className="text-sm text-stone-500">{k.description}</p></div>
-                <ActionButton action={setKitActive.bind(null, k.id, !k.active)}>{k.active ? 'Retire' : 'Reactivate'}</ActionButton>
-              </li>
-            ))}
-          </ul>
-          <DraftForm action={addKit} resetOnSuccess submitLabel="Add kit" className="grid gap-3 sm:grid-cols-[1fr_2fr]">
-            <input name="name" required placeholder="Kit name" className="input" aria-label="Kit name" />
-            <input name="description" placeholder="What’s in it" className="input" aria-label="Description" />
-          </DraftForm>
-          <p className="mt-3 text-xs text-stone-500">Full asset register and PAT testing arrive in phase 4.</p>
+        <Card title="Kit and equipment">
+          <p className="text-sm text-stone-600">Kits, equipment and PAT tests are under <Link className="link" href="/equipment?tab=kits">Equipment</Link>. Insurance and DBS are under <Link className="link" href="/compliance?tab=insurance">Compliance</Link>.</p>
         </Card>
 
         <Card title="Demo data">
-          <p className="mb-3 text-sm text-stone-600">Loads 3 client homes (one with a Normal Shoes-managed licence, one not yet confirmable), one lead per stage and a month of bookings. Everything is tagged so clearing removes only demo records.</p>
+          <p className="mb-3 text-sm text-stone-600">Loads 3 client homes (one with a Normal Shoes-managed licence, one not yet confirmable), one lead per stage, a month of bookings with visit logs, invoices and expenses, and equipment with PAT tests, insurance and a DBS check. Everything is tagged so clearing removes only demo records.</p>
           <div className="flex flex-wrap gap-2">
             {demo ? (
               <ActionButton action={clearDemo} variant="danger" confirm="Remove all demo data? Your own records are kept.">Clear demo data</ActionButton>

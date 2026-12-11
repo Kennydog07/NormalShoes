@@ -5,6 +5,13 @@ import { clearDemoData, loadDemoData } from '@/lib/demo';
 import { bool, int, pence, reqStr, str } from '@/lib/form';
 import { check, run } from '@/lib/safe-action';
 import type { RechargeMode } from '@/lib/types';
+import { parseCover } from '@/lib/domain/kit-compliance';
+import { FormError } from '@/lib/form';
+
+function clamp(n: number, min: number, max: number, label: string) {
+  if (n < min || n > max) throw new FormError(`${label} must be between ${min} and ${max} months.`);
+  return n;
+}
 
 export async function saveSettings(fd: FormData): Promise<ActionResult> {
   return run(async ({ supabase, user }) => {
@@ -34,6 +41,9 @@ export async function saveSettings(fd: FormData): Promise<ActionResult> {
       ns_recharge_mode: (str(fd, 'ns_recharge_mode') ?? 'at_cost') as RechargeMode,
       ns_recharge_fee_pence: pence(fd, 'ns_recharge_fee'),
       filmbank_quarters: str(fd, 'filmbank_quarters') === 'licence_year' ? 'licence_year' : 'calendar',
+      pat_interval_months: clamp(int(fd, 'pat_interval_months') ?? 12, 1, 60, 'PAT interval'),
+      dbs_recheck_months: clamp(int(fd, 'dbs_recheck_months') ?? 36, 6, 120, 'DBS period'),
+      required_public_liability_pence: parseCover(str(fd, 'required_public_liability') ?? '5m') ?? 500000000,
     }).eq('owner_id', user.id));
     return ok(undefined, 'Settings saved.');
   });

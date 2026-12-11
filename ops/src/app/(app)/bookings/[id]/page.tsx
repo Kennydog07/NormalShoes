@@ -7,6 +7,8 @@ import { blockersFor, complianceByHome } from '@/lib/compliance';
 import { getSettings } from '@/lib/data';
 import { fmtDateLong, fmtTime, todayLondon } from '@/lib/domain/dates';
 import { HOME_REF_SELECT, toHomeRef } from '@/lib/homes';
+import { unsafeForVisit } from '@/lib/domain/kit-compliance';
+import { equipmentList } from '@/lib/kit';
 import { requireUser } from '@/lib/supabase/server';
 import { FILM_FORMATS, filmLabel, homeAddress, mapsUrl, type Booking, type Contact, type Film, type FilmFormat, type Home, type Kit, type Visit } from '@/lib/types';
 import { cancelBooking, deleteVisit, saveBooking, setBookingStatus } from '../actions';
@@ -28,6 +30,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     supabase.from('contacts').select('*').eq('home_id', home.id),
   ]);
   const blockers = blockersFor(compliance[b.home_id], b.booking_date, b.type, settings.taster_requires_contract);
+  // Equipment in this booking's kit that shouldn't go out (failed, overdue or never PAT tested).
+  const unsafeKit = b.kit_id && (b.status === 'provisional' || b.status === 'confirmed')
+    ? (await equipmentList(supabase, todayLondon(), settings.pat_interval_months)).filter((e) => e.kit_id === b.kit_id && e.status !== 'retired' && unsafeForVisit(e.pat))
+    : [];
   const { data: visit } = await supabase.from('visits').select('*, visit_films(position, format, films(id, title, year, studios(name, pvsl_participating)))')
     .eq('booking_id', id).maybeSingle<Visit & { visit_films: { position: number; format: FilmFormat; films: Pick<Film, 'id' | 'title' | 'year'> & { studios: { name: string; pvsl_participating: boolean } | null } }[] }>();
   const films = [...(visit?.visit_films ?? [])].sort((x, y) => x.position - y.position)
@@ -88,6 +94,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             ['Issues', visit.issues && <span key="i" className="whitespace-pre-line">{visit.issues}</span>],
           ]} />
         </Card>
+      )}
+      {unsafeKit.length > 0 && (
+        <div className="mb-4"><Alert tone="red" title={`${b.kits?.name ?? 'Kit'}: ${unsafeKit.length} item${unsafeKit.length === 1 ? '' : 's'} not safe to take`}>
+          {unsafeKit.map((e, i) => <span key={e.id}>{i ? ', ' : ''}<Link className="link" href={`/equipment/${e.id}`}>{e.name}</Link> ({e.pat.state === 'failed' ? 'failed PAT' : e.pat.state === 'overdue' ? 'PAT overdue' : 'no PAT test'})</span>)}. Retest or swap it before the visit.
+        </Alert></div>
       )}
       {b.status === 'completed' && !visit && (
         <div className="mb-4"><Alert tone="amber" title="No visit log yet">Log the films shown so they go on the Filmbank return. <Link href={`/bookings/${id}/visit`} className="link font-semibold">Log visit →</Link></Alert></div>

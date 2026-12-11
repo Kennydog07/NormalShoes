@@ -7,6 +7,8 @@ import { homeDirectory } from './homes';
 import { invoiceView } from './domain/invoicing';
 import { fmtMoney } from './domain/money';
 import { unbilled } from './invoicing';
+import { complianceAlerts } from './domain/kit-compliance';
+import { dbsChecks, equipmentList, kitsInUseSoon, policies } from './kit';
 import type { Booking, Invoice, Settings } from './types';
 
 export interface AppAlert {
@@ -102,6 +104,16 @@ export async function getAlerts(supabase: SupabaseClient, settings: Settings): P
       detail: 'Completed visits from earlier months, or licence recharges, not on an invoice yet.',
     });
   }
+
+  // Equipment, insurance and DBS.
+  const [equipment, soon, pols, dbs] = await Promise.all([
+    equipmentList(supabase, today, settings.pat_interval_months), kitsInUseSoon(supabase, today), policies(supabase), dbsChecks(supabase),
+  ]);
+  out.push(...complianceAlerts({
+    today, alertDays: settings.alert_days, patMonths: settings.pat_interval_months, dbsMonths: settings.dbs_recheck_months,
+    requiredCoverPence: settings.required_public_liability_pence,
+    equipment: equipment.map((e) => ({ ...e, tests: e.pat_tests })), kitsInUseSoon: soon, policies: pols, dbs,
+  }));
 
   const rank = { urgent: 0, warning: 1, info: 2 };
   return out.sort((a, b) => rank[a.severity] - rank[b.severity]);

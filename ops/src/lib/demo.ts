@@ -172,6 +172,31 @@ export async function loadDemoData(supabase: SupabaseClient) {
     { ...D, spent_on: addDays(today, -20), category: 'films_media', amount_pence: 2398, method: 'card', supplier: 'HMV', description: 'Paddington and Paddington 2 on Blu-ray' },
     { ...D, spent_on: addDays(today, -60), category: 'insurance', amount_pence: 18500, method: 'bank_transfer', supplier: 'Demo Insurance Ltd', description: 'Public liability insurance, 12 months' },
   ]));
+
+  // --- Equipment, PAT, insurance and DBS --------------------------------------
+  const kitItems = t(await ins('equipment', [
+    { ...D, kit_id: kit, name: 'Epson projector', category: 'projector', make: 'Epson', model: 'EH-TW7100', serial_number: 'X5DEMO0001', purchased_on: addDays(today, -400), cost_pence: 89900, supplier: 'Projector Point' },
+    { ...D, kit_id: kit, name: '100" pull-up screen', category: 'screen', needs_pat: false },
+    { ...D, kit_id: kit, name: 'Bose PA speaker', category: 'audio', make: 'Bose', model: 'S1 Pro' },
+    { ...D, kit_id: kit, name: 'Blu-ray player', category: 'player', make: 'Sony', model: 'BDP-S3700' },
+    { ...D, kit_id: kit, name: '4-way extension reel', category: 'power', notes: 'Demo: failed its last PAT test' },
+    { ...D, kit_id: kit, name: 'HDMI cable, 10 m', category: 'cable', needs_pat: false },
+  ]).select('id, name')) as { id: string; name: string }[];
+  const eq = (name: string) => kitItems.find((e) => e.name === name)!.id;
+  t(await ins('pat_tests', [
+    { ...D, equipment_id: eq('Epson projector'), tested_on: addDays(today, -340), result: 'pass', tester: 'Sussex PAT Services' },
+    { ...D, equipment_id: eq('Bose PA speaker'), tested_on: addDays(today, -60), result: 'pass', tester: 'Sussex PAT Services' },
+    { ...D, equipment_id: eq('Blu-ray player'), tested_on: addDays(today, -380), result: 'pass', tester: 'Sussex PAT Services' },
+    { ...D, equipment_id: eq('4-way extension reel'), tested_on: addDays(today, -340), result: 'pass', tester: 'Sussex PAT Services' },
+    { ...D, equipment_id: eq('4-way extension reel'), tested_on: addDays(today, -5), result: 'fail', tester: 'Callum', notes: 'Cracked plug casing' },
+  ]));
+  const pols = t(await ins('insurance_policies', [
+    { ...D, kind: 'public_liability', insurer: 'Demo Insurance Ltd', policy_number: 'DEMO-PL-1', cover_pence: 500000000, start_date: addDays(today, -60), end_date: addDays(today, 305), premium_pence: 18500 },
+    { ...D, kind: 'equipment', insurer: 'Demo Insurance Ltd', policy_number: 'DEMO-EQ-1', cover_pence: 1000000, start_date: addDays(today, -340), end_date: addDays(today, 25), premium_pence: 6400 },
+  ]).select('id, kind')) as { id: string; kind: string }[];
+  // The public liability premium already in the demo expenses belongs to that policy.
+  t(await supabase.from('expenses').update({ policy_id: pols.find((p) => p.kind === 'public_liability')!.id }).eq('is_demo', true).eq('category', 'insurance'));
+  t(await ins('dbs_checks', { ...D, person_name: 'Callum', level: 'enhanced', workforce: 'Adult', certificate_number: '001234567890', issued_on: addDays(today, -900) }));
 }
 
 function nextWeekday(from: string, wd: number) {
@@ -187,6 +212,10 @@ export async function clearDemoData(supabase: SupabaseClient) {
   if (r0.error) throw new Error(r0.error.message);
   const r00 = await supabase.from('expenses').delete().eq('is_demo', true);
   if (r00.error) throw new Error(r00.error.message);
+  for (const table of ['equipment', 'insurance_policies', 'dbs_checks']) {
+    const r = await supabase.from(table).delete().eq('is_demo', true);   // PAT tests go with their equipment
+    if (r.error) throw new Error(r.error.message);
+  }
   // Homes cascade to contacts, leads, activities, clients (and their contracts), licences and bookings.
   const r1 = await supabase.from('homes').delete().eq('is_demo', true);
   if (r1.error) throw new Error(r1.error.message);

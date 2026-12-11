@@ -12,6 +12,8 @@ const items = [
   { href: '/films', label: 'Films', icon: '▶', mobile: false },
   { href: '/invoices', label: 'Invoices', icon: '£', mobile: false },
   { href: '/expenses', label: 'Expenses', icon: '⇣', mobile: false },
+  { href: '/equipment', label: 'Equipment', icon: '⚡', mobile: false },
+  { href: '/compliance', label: 'Compliance', icon: '☑', mobile: false },
   { href: '/settings', label: 'Settings', icon: '⚙', mobile: false },
 ];
 
