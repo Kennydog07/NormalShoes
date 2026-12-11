@@ -99,7 +99,7 @@ export async function recordPurchaseExpense(id: string): Promise<ActionResult> {
     const e = check(await supabase.from('equipment').select('*').eq('id', id).single<Equipment>());
     if (!e.cost_pence) throw new FormError('Enter what it cost first.');
     check(await supabase.from('expenses').insert({
-      spent_on: e.purchased_on ?? todayLondon(), category: 'equipment', description: [e.name, e.make, e.model].filter(Boolean).join(' '),
+      spent_on: e.purchased_on ?? todayLondon(), category: 'equipment', description: [e.name, e.make && !e.name.toLowerCase().includes(e.make.toLowerCase()) ? e.make : null, e.model].filter(Boolean).join(' '),
       supplier: e.supplier, amount_pence: e.cost_pence, equipment_id: e.id, method: 'card', is_demo: e.is_demo,
     }));
     return ok(undefined, 'Added to expenses.');

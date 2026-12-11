@@ -1,4 +1,6 @@
-# Normal Shoes Ops
+# Care Home Cinema Club Management System
+
+(Formerly "Normal Shoes Ops". The app is called Care Home Cinema Club; invoices and packs use the business name set in Settings, Normal Shoes by default.)
 
 Private business app for Normal Shoes' big-screen film afternoons in care homes. It lives in the `ops/` folder of the Normal Shoes website repository and is deployed as its **own** Netlify site. The public website's `netlify.toml` returns 404 for `/ops/*`, so this code is never served from the public site. It has one user (Callum). It works on a phone at visits (quick actions, big buttons) and on a laptop for admin (tables, kanban, PDFs).
 

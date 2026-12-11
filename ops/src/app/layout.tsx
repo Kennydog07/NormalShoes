@@ -1,8 +1,9 @@
+import { APP_FULL_NAME, APP_NAME } from '@/lib/app-name';
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Normal Shoes Ops', template: '%s · Normal Shoes Ops' },
+  title: { default: APP_FULL_NAME, template: `%s · ${APP_NAME}` },
   robots: { index: false, follow: false },
   manifest: '/manifest.webmanifest',
 };

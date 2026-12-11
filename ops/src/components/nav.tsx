@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { APP_NAME } from '@/lib/app-name';
 
 const items = [
   { href: '/', label: 'Today', icon: '◉', mobile: true },
@@ -26,8 +27,9 @@ export function Sidebar({ businessName }: { businessName: string }) {
   return (
     <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-stone-200 bg-white md:flex">
       <div className="px-5 py-5">
-        <p className="text-xs font-semibold uppercase tracking-wider text-brand-600">Film afternoons</p>
-        <p className="font-bold">{businessName}</p>
+        <p className="font-bold leading-tight">{APP_NAME}</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-brand-600">Management System</p>
+        <p className="mt-1 text-xs text-stone-500">{businessName}</p>
       </div>
       <nav className="flex-1 space-y-0.5 px-3" aria-label="Main">
         {items.map((i) => (
@@ -72,7 +74,7 @@ export function MobileTopBar({ businessName }: { businessName: string }) {
   const more = items.filter((i) => !i.mobile);
   return (
     <header className="sticky top-0 z-20 flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 py-2 backdrop-blur md:hidden">
-      <span className="font-bold">{businessName}</span>
+      <span className="font-bold" title={businessName}>{APP_NAME}</span>
       {/* key={path} closes the menu after navigating */}
       <details key={path} className="relative">
         <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-lg px-3 text-sm font-semibold text-stone-700 [&::-webkit-details-marker]:hidden">
