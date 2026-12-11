@@ -159,7 +159,8 @@ function intOrNull(raw: string | null): number | null {
 export function splitAddress(address: string | null, town: string | null, postcode: string | null): [string | null, string | null] {
   if (!address) return [null, null];
   const parts = address.split(',').map((p) => p.trim()).filter(Boolean);
-  const drop = (p: string | undefined) => p && ((town && p.toLowerCase() === town.toLowerCase()) || (postcode && p.toUpperCase() === postcode.toUpperCase()));
+  const same = (x: string, y: string) => x.toLowerCase().replace(/[\s-]+/g, ' ') === y.toLowerCase().replace(/[\s-]+/g, ' ');
+  const drop = (p: string | undefined) => p && ((town && same(p, town)) || (postcode && same(p, postcode)));
   while (parts.length > 1 && drop(parts[parts.length - 1])) parts.pop();
   return [parts[0] ?? null, parts.slice(1).join(', ') || null];
 }

@@ -157,6 +157,7 @@ describe('helpers', () => {
 
   it('splits addresses and finds the county', () => {
     expect(splitAddress('1 High St, Hove, BN3 1AA', 'Hove', 'BN3 1AA')).toEqual(['1 High St', null]);
+    expect(splitAddress('58 Rosslyn Road, Shoreham By Sea', 'Shoreham-by-Sea', 'BN43 6WP')).toEqual(['58 Rosslyn Road', null]);
     expect(countyFor('Shoreham-by-Sea')).toBe('West Sussex');
     expect(countyFor('Hove')).toBe('East Sussex');
     expect(countyFor('London')).toBeNull();
