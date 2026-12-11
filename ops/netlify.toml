@@ -1,0 +1,11 @@
+# Deployed as its own Netlify site with base directory "ops".
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Netlify's Next.js adapter (server functions, middleware/proxy, images).
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
