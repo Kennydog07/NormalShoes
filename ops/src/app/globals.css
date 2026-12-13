@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #eef6f5;
+  --color-brand-100: #d5ebe8;
+  --color-brand-500: #1f7a70;
+  --color-brand-600: #17655c;
+  --color-brand-700: #124f48;
+  --color-ink: #1c2321;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-stone-50 text-ink antialiased; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
+}
+
+@layer components {
+  .input {
+    @apply block w-full rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-base shadow-sm
+           placeholder:text-stone-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none
+           disabled:bg-stone-100 md:text-sm md:py-2;
+  }
+  .label { @apply mb-1 block text-sm font-medium text-stone-700; }
+  .hint { @apply mt-1 text-xs text-stone-500; }
+  .card { @apply rounded-xl border border-stone-200 bg-white shadow-sm; }
+  .table { @apply w-full text-sm; }
+  .table th { @apply border-b border-stone-200 px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-stone-500; }
+  .table td { @apply border-b border-stone-100 px-3 py-2.5 align-top; }
+  .table tbody tr:hover { @apply bg-stone-50; }
+  .link { @apply text-brand-600 underline-offset-2 hover:underline; }
+}
