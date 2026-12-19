@@ -40,3 +40,15 @@
   to = "/"
   status = 301
   force = true
+
+[[redirects]]
+  from = "/submission-requirements"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/submission-requirements.html"
+  to = "/"
+  status = 301
+  force = true
