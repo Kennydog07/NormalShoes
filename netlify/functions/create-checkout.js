@@ -1,4 +1,4 @@
-// Creates a Stripe Embedded Checkout session for the Hastings Rocks Collection.
+// Creates a Stripe Embedded Checkout session for Normal Shoes archive releases.
 //
 // Needs two environment variables set in Netlify (Site configuration ->
 // Environment variables), then a redeploy:
@@ -11,16 +11,12 @@
 // Products that can be bought. The page sends only the product key; name and
 // price are decided here on the server.
 const PRODUCTS = {
-  "hastings-rocks": {
-    name: "Hastings Rocks Collection (pre-order)",
-    order: "hastings-rocks-preorder",
-  },
   "brimful-bellies": {
     name: "Brimful Bellies & Bad Behaviour (archive release)",
     order: "archive-brimful-bellies",
   },
 };
-const DEFAULT_PRODUCT = "hastings-rocks";
+const DEFAULT_PRODUCT = "brimful-bellies";
 const PRICE_PENCE = 1999;
 const UK_DELIVERY_PENCE = 395;
 const MAX_QUANTITY = 10;

@@ -14,3 +14,29 @@
   for = "/clapper-web.mp4"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# The Brighton Rocks and Hastings Rocks pages have been removed; send any
+# old links to the homepage.
+[[redirects]]
+  from = "/brighton-rocks"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/brighton-rocks.html"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/hastings-rocks"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/hastings-rocks.html"
+  to = "/"
+  status = 301
+  force = true
