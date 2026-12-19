@@ -54,11 +54,12 @@ document.addEventListener("DOMContentLoaded", () => {
   }
  
   // Mark active nav link
-  const path = window.location.pathname.split("/").pop() || "index.html";
+  const clean = (p) => (p || "").split("/").pop().replace(/\.html$/, "").replace(/^index$/, "");
+  const path = clean(window.location.pathname);
   document.querySelectorAll(".main-nav a").forEach((link) => {
-    const href = link.getAttribute("href");
-    if (href === path || (path === "" && href === "index.html")) {
+    if (clean(link.getAttribute("href")) === path) {
       link.classList.add("is-active");
+      link.setAttribute("aria-current", "page");
     }
   });
 });

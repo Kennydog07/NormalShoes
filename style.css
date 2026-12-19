@@ -1381,3 +1381,192 @@ dialog.disclaimer-dialog .order-details p + p { margin-top: 0.75rem; }
 .field-error[hidden] { display: none; }
 
 .field input[aria-invalid="true"] { border-bottom-color: var(--error); }
+
+/* ==========================================================================
+   Landing page + branches (Keep It Physical, Film Club, Home Cinema Club)
+   ========================================================================== */
+
+.branch-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.5rem;
+}
+
+@media (max-width: 900px) {
+  .branch-grid { grid-template-columns: 1fr; }
+}
+
+.branch-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  overflow: hidden;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.branch-card:hover,
+.branch-card:focus-visible { border-color: var(--ink); transform: translateY(-2px); }
+
+.branch-card .branch-band {
+  position: relative;
+  height: 150px;
+  overflow: hidden;
+}
+
+.branch-card .branch-band .deco-shape { position: absolute; }
+
+.branch-card .branch-num {
+  position: absolute;
+  left: 1.5rem;
+  bottom: 1rem;
+  font-family: var(--serif);
+  font-size: 2.6rem;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.branch-card .branch-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.5rem 1.5rem 1.75rem;
+  flex: 1;
+}
+
+.branch-card .eyebrow {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.branch-card h3 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 1.55rem;
+  line-height: 1.15;
+}
+
+.branch-card p { margin: 0; color: var(--muted); }
+
+.branch-card .branch-link {
+  margin-top: auto;
+  padding-top: 0.75rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.branch-card .branch-link::after { content: " \2192"; }
+
+.bg-pink { background: var(--shape-pink); }
+.bg-mint { background: var(--shape-mint); }
+.bg-butter { background: var(--shape-butter); }
+.bg-lavender { background: var(--shape-lavender); }
+.bg-sky { background: var(--shape-sky); }
+
+/* Key facts strip (entry fee, runtime, prize ...) */
+.fact-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  margin: 0;
+}
+
+@media (max-width: 900px) { .fact-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 520px) { .fact-grid { grid-template-columns: 1fr; } }
+
+.fact-grid > div {
+  padding: 1.5rem;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.fact-grid dt {
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+}
+
+.fact-grid dd {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  line-height: 1.25;
+}
+
+.fact-grid dd small {
+  display: block;
+  margin-top: 0.35rem;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* Numbered steps */
+.steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+
+.steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  gap: 1rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.steps li:last-child { border-bottom: 1px solid var(--line); }
+
+.steps li::before {
+  content: counter(step, decimal-leading-zero);
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  line-height: 1.2;
+  color: var(--muted);
+}
+
+.steps h3 {
+  margin: 0 0 0.35rem;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 1.25rem;
+}
+
+.steps p { margin: 0; color: var(--muted); max-width: 62ch; }
+
+/* Small print list (rules, terms) */
+.rules {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--muted);
+  max-width: 70ch;
+}
+
+.rules li + li { margin-top: 0.6rem; }
+
+.label-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.label-strip p { margin: 0; color: var(--muted); max-width: 58ch; font-size: 1.05rem; }
+
+.page-hero .cta-row { margin-top: 2rem; }

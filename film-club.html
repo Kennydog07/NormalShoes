@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Normal Shoes Film Club — Pop-Up Cinema</title>
+  <meta name="description" content="Normal Shoes Film Club is a pop-up cinema in local pubs and bars on the Sussex coast: big screen, proper sound and themed nights of cult, classic and indie film." />
+  <script>
+    (function () {
+      try {
+        var stored = localStorage.getItem("normal-shoes-theme");
+        var theme = stored === "dark" || stored === "light"
+          ? stored
+          : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="wrap">
+      <a aria-label='Normal Shoes — home' class='logo logo-mark' href='/'>
+        <picture><source type="image/webp" srcset="/assets/normal-shoes-logo-240.webp" /><img class="logo-img" src="/assets/normal-shoes-logo.png" alt="Normal Shoes" width="480" height="296"></picture>
+      </a>
+      <nav class="main-nav" aria-label="Primary">
+        <ul>
+          <li><a href='/'>Home</a></li>
+          <li><a href='/keep-it-physical'>Keep It Physical</a></li>
+          <li><a href='/film-club'>Film Club</a></li>
+          <li><a href='/home-cinema-club'>Home Cinema Club</a></li>
+          <li><a href='/editions'>Blu-ray Editions</a></li>
+          <li><a href='/about'>About</a></li>
+          <li><a href='/contact'>Contact Us</a></li>
+        </ul>
+      </nav>
+      <button class="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">
+        <svg class="icon-sun" viewBox="0 0 24 24" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"></circle>
+          <line x1="12" y1="2" x2="12" y2="4"></line>
+          <line x1="12" y1="20" x2="12" y2="22"></line>
+          <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line>
+          <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line>
+          <line x1="2" y1="12" x2="4" y2="12"></line>
+          <line x1="20" y1="12" x2="22" y2="12"></line>
+          <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line>
+          <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+      <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false">&#9776;</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="page-hero">
+      <div class="deco-shapes" aria-hidden="true">
+        <span class="deco-shape deco-circle deco-mint" style="width:200px; height:200px; top:-70px; right:-50px;"></span>
+        <span class="deco-shape deco-ring deco-sky" style="width:90px; height:90px; bottom:-10px; right:18%;"></span>
+        <span class="deco-shape deco-triangle deco-pink" style="width:70px; height:70px; top:30px; left:-20px;"></span>
+      </div>
+      <div class="wrap">
+        <p class="eyebrow">Pop-Up Cinema</p>
+        <h1>Normal Shoes Film Club</h1>
+        <p class="lede">
+          A proper night at the pictures, in the back room of your local. Big screen, good sound, a themed programme and a bar that stays open &mdash; no multiplex required.
+        </p>
+        <div class="cta-row">
+          <a class='btn btn-primary' href='#join'>Join the Club</a>
+          <a class='btn btn-secondary' href='#venues'>Host a Night</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-border">
+      <div class="wrap">
+        <dl class="fact-grid">
+          <div><dt>Where</dt><dd>Local pubs &amp; bars<small>Sussex coast</small></dd></div>
+          <div><dt>How often</dt><dd>Regular nights<small>Announced to members first</small></dd></div>
+          <div><dt>What</dt><dd>Cult, classic &amp; indie<small>Themed nights and double bills</small></dd></div>
+          <div><dt>Tickets</dt><dd>Small &amp; affordable<small>Book ahead &mdash; seats are limited</small></dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="section-border">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>A night at the Film Club</h2>
+          <span class="num">01</span>
+        </div>
+        <ol class="steps">
+          <li><div><h3>Pick a seat, grab a drink</h3><p>We take over a room at a local pub or bar. The bar stays open; you bring your appetite for something good.</p></div></li>
+          <li><div><h3>A proper screening</h3><p>Projector, full-size screen and real speakers &mdash; set up and run by us, the same kit we use for the festival.</p></div></li>
+          <li><div><h3>A programme with a point</h3><p>Cult double bills, horror at Halloween, forgotten British gems, and the occasional Keep It Physical short before the feature.</p></div></li>
+          <li><div><h3>Take one home</h3><p>Normal Shoes discs are on sale at every screening, and release nights launch new Blu-rays with a showing.</p></div></li>
+        </ol>
+        <p class="form-note" style="margin-top:2rem;">Every film is shown under the correct public screening licence, at a venue licensed for film exhibition, and we follow each film&rsquo;s BBFC age rating.</p>
+      </div>
+    </section>
+
+    <section class="section-border" id="join">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Join the club</h2>
+          <span class="num">02</span>
+        </div>
+        <p class="submit-intro">Members hear about each screening first &mdash; dates, venues and tickets &mdash; before it goes anywhere else. Tell us what you&rsquo;d like to see, too.</p>
+        <form id="filmclub-join-form" class="form-grid" name="film-club-join" method="POST" data-netlify="true" netlify-honeypot="bot-field" data-subject="Film Club Member">
+          <input type="hidden" name="form-name" value="film-club-join" />
+          <p style="position:absolute; left:-9999px;">
+            <label>Don't fill this out if you're human: <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+          </p>
+          <div class="field">
+            <label for="fcFirstName">First Name</label>
+            <input type="text" id="fcFirstName" name="firstName" autocomplete="given-name" required />
+          </div>
+          <div class="field">
+            <label for="fcLastName">Last Name</label>
+            <input type="text" id="fcLastName" name="lastName" autocomplete="family-name" required />
+          </div>
+          <div class="field">
+            <label for="fcEmail">Email</label>
+            <input type="email" id="fcEmail" name="email" autocomplete="email" required />
+          </div>
+          <div class="field">
+            <label for="fcTown">Nearest Town</label>
+            <input type="text" id="fcTown" name="town" placeholder="e.g. Shoreham, Brighton, Worthing" />
+          </div>
+          <div class="field full">
+            <label for="fcRequest">A film you&rsquo;d love to see on the big screen</label>
+            <textarea id="fcRequest" name="request"></textarea>
+          </div>
+          <div class="field full">
+            <button type="submit" class="btn btn-primary">Join the Film Club</button>
+          </div>
+        </form>
+
+        <p class="form-note">
+          Submitting this form sends your details to us (via our website host,
+          Netlify) and to our inbox at normalshoeseditions@gmail.com. We only use them to tell you about Film Club screenings. See our
+          <a href="/privacy">Privacy Policy</a> for how we handle your information and your rights.
+        </p>
+
+        <div id="filmclub-join-form-success" class="form-success" role="status">
+          Thanks &mdash; you&rsquo;re in. We&rsquo;ll be in touch before the next screening. If anything looks wrong, email us directly at
+          <a href="mailto:normalshoeseditions@gmail.com" style="text-decoration:underline;">normalshoeseditions@gmail.com</a>.
+        </div>
+        <div id="filmclub-join-form-error" class="form-error" role="alert"></div>
+      </div>
+    </section>
+
+    <section id="venues">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Run a pub or venue?</h2>
+          <span class="num">03</span>
+        </div>
+        <p class="submit-intro">We bring a ready-made audience and all the kit; you bring the room and keep the bar. If you&rsquo;d like to host a Film Club night, get in touch.</p>
+        <form id="filmclub-venue-form" class="form-grid" name="film-club-venue" method="POST" data-netlify="true" netlify-honeypot="bot-field" data-subject="Film Club Venue Enquiry">
+          <input type="hidden" name="form-name" value="film-club-venue" />
+          <p style="position:absolute; left:-9999px;">
+            <label>Don't fill this out if you're human: <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+          </p>
+          <div class="field">
+            <label for="fcvFirstName">First Name</label>
+            <input type="text" id="fcvFirstName" name="firstName" autocomplete="given-name" required />
+          </div>
+          <div class="field">
+            <label for="fcvLastName">Last Name</label>
+            <input type="text" id="fcvLastName" name="lastName" autocomplete="family-name" required />
+          </div>
+          <div class="field">
+            <label for="fcvEmail">Email</label>
+            <input type="email" id="fcvEmail" name="email" autocomplete="email" required />
+          </div>
+          <div class="field">
+            <label for="fcvVenue">Venue Name</label>
+            <input type="text" id="fcvVenue" name="venue" required />
+          </div>
+          <div class="field">
+            <label for="fcvLocation">Town / Address</label>
+            <input type="text" id="fcvLocation" name="location" />
+          </div>
+          <div class="field">
+            <label for="fcvCapacity">Room Capacity</label>
+            <input type="text" id="fcvCapacity" name="capacity" placeholder="e.g. 40 seated" />
+          </div>
+          <div class="field">
+            <label for="fcvLicence">Does the premises licence cover film exhibition?</label>
+            <select id="fcvLicence" name="licence">
+              <option>Not sure</option>
+              <option>Yes</option>
+              <option>No</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="fcvMessage">Tell us about the space</label>
+            <textarea id="fcvMessage" name="message"></textarea>
+          </div>
+          <div class="field full">
+            <button type="submit" class="btn btn-primary">Send Venue Enquiry</button>
+          </div>
+        </form>
+
+        <p class="form-note">
+          Submitting this form sends your details to us (via our website host,
+          Netlify) and to our inbox at normalshoeseditions@gmail.com. We only use them to reply to your enquiry. See our
+          <a href="/privacy">Privacy Policy</a> for how we handle your information and your rights.
+        </p>
+
+        <div id="filmclub-venue-form-success" class="form-success" role="status">
+          Thanks &mdash; we&rsquo;ll be in touch about your venue. If anything looks wrong, email us directly at
+          <a href="mailto:normalshoeseditions@gmail.com" style="text-decoration:underline;">normalshoeseditions@gmail.com</a>.
+        </div>
+        <div id="filmclub-venue-form-error" class="form-error" role="alert"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="foot-logo logo-mark">
+        <picture><source type="image/webp" srcset="/assets/normal-shoes-logo-240.webp" /><img class="logo-img" src="/assets/normal-shoes-logo.png" alt="Normal Shoes" width="480" height="296" loading="lazy" decoding="async"></picture>
+      </div>
+      <ul class="foot-links">
+        <li><a href='/'>Home</a></li>
+        <li><a href='/keep-it-physical'>Keep It Physical</a></li>
+        <li><a href='/film-club'>Film Club</a></li>
+        <li><a href='/home-cinema-club'>Home Cinema Club</a></li>
+        <li><a href='/editions'>Blu-ray Editions</a></li>
+        <li><a href='/about'>About</a></li>
+        <li><a href='/contact'>Contact Us</a></li>
+        <li><a href='/brighton-rocks'>Brighton Rocks</a></li>
+        <li><a href='/hastings-rocks'>Hastings Rocks</a></li>
+        <li><a href='/submission-requirements'>Submission Requirements</a></li>
+        <li><a href='/package-tiers'>Package Tiers</a></li>
+        <li><a href='/archive'>Archive</a></li>
+        <li><a href='/privacy'>Privacy</a></li>
+        <li><a href='/terms'>Terms</a></li>
+        <li><a href="mailto:normalshoeseditions@gmail.com">normalshoeseditions@gmail.com</a></li>
+        <li><a href="https://www.instagram.com/normalshoeseditions/" target="_blank" rel="noopener">Instagram</a></li>
+      </ul>
+      <p class="business-details">Normal Shoes &middot; Flat 113, Mariner Point, 83 Brighton Road, Shoreham-by-Sea, BN43 6DH &middot; <a href="mailto:normalshoeseditions@gmail.com">normalshoeseditions@gmail.com</a></p>
+      <p class="classification-note">Discs are supplied unclassified for private and non-commercial use unless ordered through our Retail-ready service. See <a href="/contact">Enquire</a> for details.</p>
+      <p class="copyright">&copy; 2026 Normal Shoes. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
