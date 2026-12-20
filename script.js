@@ -524,7 +524,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const messages = [
     ["My film on Blu-ray", "Hi Callum, I've just finished my short film and I'd love to get it on Blu-ray. Could you send me some prices?"],
     ["Keep It Physical", "Hello! Is my 24-minute documentary eligible for Keep It Physical? Can't wait for the festival night."],
-    ["Film Club night", "Hi, I run a pub in Shoreham and we've got a back room that would be perfect for a Film Club night."],
+    ["Film Club night", "Hi, I run a pub in Brighton and we've got a back room that would be perfect for a Film Club night."],
     ["Home Cinema Club", "Hello, our residents would love a film afternoon. Could you come to us next month?"],
   ];
   let m = 0;
