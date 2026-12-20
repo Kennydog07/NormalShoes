@@ -1638,3 +1638,9 @@ dialog.disclaimer-dialog .order-details p + p { margin-top: 0.75rem; }
 }
 
 .photo-credits a { text-decoration: underline; }
+
+.pillars.pillars-four { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 1000px) { .pillars.pillars-four { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .pillars.pillars-four { grid-template-columns: 1fr; } }
+.pillar h3 a { border-bottom: 1px solid var(--line); }
+.pillar h3 a:hover { border-color: var(--ink); }
