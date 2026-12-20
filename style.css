@@ -365,7 +365,7 @@ section { padding: clamp(3.5rem, 8vh, 6rem) 0; }
   left: clamp(1rem, 3vw, 2rem);
   bottom: clamp(1rem, 3vw, 2rem);
   background: rgba(17, 17, 17, 0.82);
-  color: var(--paper);
+  color: #fff;
   font-family: var(--serif);
   font-size: clamp(1.3rem, 3.2vw, 2.1rem);
   padding: 0.75rem 1.25rem;
@@ -972,7 +972,7 @@ dialog.preorder-dialog .form-success {
   left: 1.25rem;
   bottom: 1.25rem;
   background: rgba(17, 17, 17, 0.82);
-  color: var(--paper);
+  color: #fff;
   font-size: 0.72rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
