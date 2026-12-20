@@ -52,3 +52,8 @@
   to = "/"
   status = 301
   force = true
+
+[[headers]]
+  for = "/camera-web.mp4"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"

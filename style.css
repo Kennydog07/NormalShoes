@@ -309,7 +309,8 @@ a { color: inherit; text-decoration: none; }
   border: 1px solid var(--line);
 }
 
-.hero-showcase img {
+.hero-showcase img,
+.hero-showcase video {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -1570,3 +1571,70 @@ dialog.disclaimer-dialog .order-details p + p { margin-top: 0.75rem; }
 .label-strip p { margin: 0; color: var(--muted); max-width: 58ch; font-size: 1.05rem; }
 
 .page-hero .cta-row { margin-top: 2rem; }
+
+/* ---- Photography ----------------------------------------------------- */
+
+.branch-card .branch-band.has-photo { height: 210px; }
+
+.branch-card .branch-band img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s ease;
+}
+
+.branch-card:hover .branch-band img { transform: scale(1.04); }
+
+.branch-card .branch-band.has-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 60%);
+}
+
+.branch-card .branch-band.has-photo .branch-num {
+  z-index: 1;
+  color: #fff;
+}
+
+.photo-band {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 21 / 8;
+  max-height: 560px;
+  width: 100%;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper-dim);
+}
+
+@media (max-width: 700px) { .photo-band { aspect-ratio: 4 / 3; } }
+
+.photo-band img,
+.photo-band video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-band figcaption {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 1.25rem;
+  padding: 0.45rem 0.8rem;
+  background: rgba(17, 17, 17, 0.82);
+  color: #fff;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.photo-credits {
+  margin: 0.75rem 0 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.photo-credits a { text-decoration: underline; }
