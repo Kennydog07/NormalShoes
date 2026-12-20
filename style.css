@@ -1730,3 +1730,8 @@ dialog.disclaimer-dialog .order-details p + p { margin-top: 0.75rem; }
 .split .typing-panel { padding: 5.5rem 1.5rem 3rem; }
 .typing-panel figcaption { top: 1.25rem; bottom: auto; }
 .typing-panel .laptop { width: min(88%, 360px); margin-top: 2rem; }
+
+/* Brand name highlight */
+.ns-red { color: #c8102e; }
+:root[data-theme="dark"] .ns-red { color: #ff5c6c; }
+figcaption .ns-red, .btn-primary .ns-red { color: #ff5c6c; }
