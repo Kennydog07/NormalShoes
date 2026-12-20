@@ -513,3 +513,33 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.querySelector("#arch-checkout-close").addEventListener("click", pay.reset);
 });
+
+// Contact page: typing laptop. Types a few example messages in a loop;
+// shows the first one statically if the visitor prefers reduced motion.
+document.addEventListener("DOMContentLoaded", () => {
+  const body = document.querySelector(".js-type-body");
+  const subject = document.querySelector(".js-type-subject");
+  if (!body || !subject) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const messages = [
+    ["My film on Blu-ray", "Hi Callum, I've just finished my short film and I'd love to get it on Blu-ray. Could you send me some prices?"],
+    ["Keep It Physical", "Hello! Is my 24-minute documentary eligible for Keep It Physical? Can't wait for the festival night."],
+    ["Film Club night", "Hi, I run a pub in Shoreham and we've got a back room that would be perfect for a Film Club night."],
+    ["Home Cinema Club", "Hello, our residents would love a film afternoon. Could you come to us next month?"],
+  ];
+  let m = 0;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  (async function loop() {
+    for (;;) {
+      const [subj, text] = messages[m];
+      subject.textContent = subj;
+      body.textContent = "";
+      for (const ch of text) {
+        body.textContent += ch;
+        await wait(ch === " " ? 70 : 35 + Math.random() * 60);
+      }
+      await wait(2600);
+      m = (m + 1) % messages.length;
+    }
+  })();
+});

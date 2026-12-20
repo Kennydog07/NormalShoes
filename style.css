@@ -1644,3 +1644,89 @@ dialog.disclaimer-dialog .order-details p + p { margin-top: 0.75rem; }
 @media (max-width: 600px) { .pillars.pillars-four { grid-template-columns: 1fr; } }
 .pillar h3 a { border-bottom: 1px solid var(--line); }
 .pillar h3 a:hover { border-color: var(--ink); }
+
+/* ---- Contact: typing laptop animation -------------------------------- */
+.typing-panel {
+  position: relative;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1.5rem 4.5rem;
+  background: var(--shape-sky);
+  border: 1px solid var(--line);
+  min-height: 360px;
+}
+.typing-panel figcaption {
+  position: absolute;
+  left: 1.25rem;
+  bottom: 1.25rem;
+  background: rgba(17, 17, 17, 0.82);
+  color: #fff;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.6rem 0.9rem;
+}
+.laptop { width: min(100%, 420px); }
+.laptop-screen {
+  aspect-ratio: 16 / 10;
+  background: #fff;
+  color: #111;
+  border: 12px solid #1d1d1f;
+  border-radius: 12px 12px 0 0;
+  padding: 0.9rem 1rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  overflow: hidden;
+}
+.laptop-base {
+  height: 14px;
+  margin: 0 -8%;
+  background: linear-gradient(#cfcfd2, #9d9da2);
+  border-radius: 0 0 14px 14px;
+  position: relative;
+}
+.laptop-base::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 18%;
+  height: 5px;
+  transform: translateX(-50%);
+  background: #8a8a8f;
+  border-radius: 0 0 6px 6px;
+}
+.mail-head {
+  border-bottom: 1px solid #e5e5e5;
+  padding: 0.2rem 0;
+  color: #555;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mail-head span { color: #999; margin-right: 0.3rem; }
+.mail-head b { font-weight: 600; color: #111; }
+.mail-body { margin: 0.6rem 0 0; }
+.caret {
+  display: inline-block;
+  width: 1px;
+  height: 1em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: #111;
+  animation: caret-blink 1s steps(1) infinite;
+}
+@keyframes caret-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
+.typing-panel { padding-bottom: 5.5rem; }
+.typing-panel .laptop-screen {
+  text-transform: none;
+  letter-spacing: normal;
+  text-align: left;
+  font-family: var(--sans);
+}
+.split .typing-panel { padding: 5.5rem 1.5rem 3rem; }
+.typing-panel figcaption { top: 1.25rem; bottom: auto; }
+.typing-panel .laptop { width: min(88%, 360px); margin-top: 2rem; }
