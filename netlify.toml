@@ -57,3 +57,15 @@
   for = "/camera-web.mp4"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+[[redirects]]
+  from = "/archive"
+  to = "/showcase"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/archive.html"
+  to = "/showcase"
+  status = 301
+  force = true

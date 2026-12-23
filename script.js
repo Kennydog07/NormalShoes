@@ -332,7 +332,7 @@ function subjectFor(form) {
   const get = (name) => ((form.elements[name] && form.elements[name].value) || "").toString().trim();
   const fullName = [get("firstName"), get("lastName")].filter(Boolean).join(" ");
   if (form.dataset.subject) return `${form.dataset.subject}${fullName ? " — " + fullName : ""}`;
-  if (form.dataset.archive) return `Archive Enquiry — ${form.dataset.film || "Archive"}`;
+  if (form.dataset.archive) return `Showcase Enquiry — ${form.dataset.film || "Showcase"}`;
   if (form.dataset.festival) {
     const filmTitle = get("filmTitle");
     return `${form.dataset.festival} Collection Submission${filmTitle ? " — " + filmTitle : ""}`;
@@ -494,7 +494,7 @@ function setupCardPayment({ product, payBtn, payPanel, checkoutWrap, mount, payE
   return { reset };
 }
 
-// Archive release pages: pay by card
+// Showcase release pages: pay by card
 document.addEventListener("DOMContentLoaded", () => {
   const payBtn = document.querySelector("#arch-pay-btn");
   if (!payBtn) return;

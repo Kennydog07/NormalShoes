@@ -1,4 +1,4 @@
-// Creates a Stripe Embedded Checkout session for Normal Shoes archive releases.
+// Creates a Stripe Embedded Checkout session for Normal Shoes Showcase releases.
 //
 // Needs two environment variables set in Netlify (Site configuration ->
 // Environment variables), then a redeploy:
@@ -12,7 +12,7 @@
 // price are decided here on the server.
 const PRODUCTS = {
   "brimful-bellies": {
-    name: "Brimful Bellies & Bad Behaviour (archive release)",
+    name: "Brimful Bellies & Bad Behaviour (Normal Shoes Showcase)",
     order: "archive-brimful-bellies",
   },
 };
