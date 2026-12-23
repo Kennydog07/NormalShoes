@@ -68,7 +68,9 @@
         <p class="eyebrow">Releases</p>
         <h1><span class="ns-red">Normal Shoes</span> Showcase</h1>
         <p class="lede">
-          Past films and compilations, remastered and available to order as physical releases.
+          Films we&rsquo;ve released on Blu-ray &mdash; our own shorts and
+          compilations, and soon, licensed films we think deserve a proper
+          physical release.
         </p>
       </div>
     </section>
@@ -84,6 +86,61 @@
             <p class="archive-year">2025</p>
           </a>
         </div>
+      </div>
+    </section>
+
+    <section class="section-border" id="licensed">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Licensed releases &mdash; coming soon</h2>
+          <span class="num">01</span>
+        </div>
+        <p class="submit-intro">
+          We&rsquo;re licensing overlooked, cult and world-cinema titles to
+          release on Blu-ray here &mdash; small runs, properly mastered and
+          packaged, sold straight from this site. The first titles will be
+          announced once the deals are signed. Want to hear first, or tell us
+          what you&rsquo;d buy?
+        </p>
+        <form id="showcase-interest-form" class="form-grid" name="showcase-licensed-interest" method="POST" data-netlify="true" netlify-honeypot="bot-field" data-subject="Showcase Licensed Releases Interest">
+          <input type="hidden" name="form-name" value="showcase-licensed-interest" />
+          <p style="position:absolute; left:-9999px;">
+            <label>Don't fill this out if you're human: <input name="bot-field" tabindex="-1" autocomplete="off" /></label>
+          </p>
+          <div class="field">
+            <label for="scFirstName">First Name</label>
+            <input type="text" id="scFirstName" name="firstName" autocomplete="given-name" required />
+          </div>
+          <div class="field">
+            <label for="scLastName">Last Name</label>
+            <input type="text" id="scLastName" name="lastName" autocomplete="family-name" required />
+          </div>
+          <div class="field">
+            <label for="scEmail">Email</label>
+            <input type="email" id="scEmail" name="email" autocomplete="email" required />
+          </div>
+          <div class="field full">
+            <label for="scWishlist">A film you&rsquo;d love to own on Blu-ray (optional)</label>
+            <textarea id="scWishlist" name="wishlist" placeholder="Something that&rsquo;s never had a UK Blu-ray, or deserves a better one."></textarea>
+          </div>
+          <div class="field full">
+            <button type="submit" class="btn btn-primary">Tell Me First</button>
+          </div>
+        </form>
+
+        <p class="form-note">
+          Submitting this form sends your details to us (via our website host,
+          Netlify) and to our inbox at normalshoeseditions@gmail.com. We only use
+          them to tell you about <span class="ns-red">Normal Shoes</span> Showcase releases. See our
+          <a href="/privacy">Privacy Policy</a> for how we handle your information and your rights.
+        </p>
+
+        <div id="showcase-interest-form-success" class="form-success" role="status">
+          Thanks &mdash; you&rsquo;re on the list. We&rsquo;ll be in touch when the first
+          licensed release is announced. If anything looks wrong, email us at
+          <a href="mailto:normalshoeseditions@gmail.com" style="text-decoration:underline;">normalshoeseditions@gmail.com</a>.
+        </div>
+        <div id="showcase-interest-form-error" class="form-error" role="alert"></div>
       </div>
     </section>
 
